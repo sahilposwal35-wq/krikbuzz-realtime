@@ -6,6 +6,7 @@ import {
   type BallRecord,
   type MatchState,
 } from '../engine/cricket.js';
+import { broadcastMatchEvent } from '../ws/hub.js';
 
 export class MatchNotFoundError extends Error {
   constructor(matchId: string) {
@@ -182,6 +183,14 @@ export async function deliverBalls(
     );
 
     await client.query('COMMIT');
+
+    for (const ball of insertedBalls) {
+      await broadcastMatchEvent(matchId, {
+        type: 'ball',
+        ...ball,
+      });
+    }
+
     return { balls: insertedBalls, match: latestState };
   } catch (err) {
     await client.query('ROLLBACK');

@@ -1,3 +1,4 @@
+import http from 'node:http';
 import express from 'express';
 import cors from 'cors';
 import { pool } from './db.js';
@@ -6,6 +7,7 @@ import { authRouter } from './routes/auth.js';
 import { matchesRouter } from './routes/matches.js';
 import { seedAdmin } from './seedAdmin.js';
 import { startDemoSimulator } from './services/simulator.js';
+import { attachWebSocketHub } from './ws/hub.js';
 
 export const app = express();
 
@@ -22,11 +24,14 @@ app.use('/api/matches', matchesRouter);
 const port = Number(process.env.PORT) || 3000;
 
 if (process.env.NODE_ENV !== 'test') {
+  const server = http.createServer(app);
+
   runMigrations()
     .then(() => seedAdmin())
+    .then(() => attachWebSocketHub(server))
     .then(() => startDemoSimulator(3000))
     .then(() => {
-      app.listen(port, () => {
+      server.listen(port, () => {
         console.log(`Krikbuzz Live server listening on port ${port}`);
       });
     })
