@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+coverage/
+
+# Local specs
+agent_master_instructions.md
+architecture_and_technical_specs.md
+project_memory_and_walkthrough_guide.md
+workflow_and_commit_phases.md
