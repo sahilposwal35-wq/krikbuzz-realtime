@@ -1,0 +1,8 @@
+# AI Development Log
+
+| Step | What AI Wrote | Developer Checked / Rejected | Issues & Fixes |
+|---|---|---|---|
+| Step 1 | Monorepo scaffold (`/server` Express+TS, `/client` React+Vite+Tailwind, Docker Postgres) | Verified `/api/health` and Vite boot | None |
+| Step 2 | Idempotent SQL migration runner and initial schema (`001_initial_schema.sql`) | Verified double-run idempotency and unique constraints | None |
+| Step 3 | JWT auth (`signup`, `login`, `me`, `admin-check`), `bcrypt` cost 10, admin seeding | Verified 401/403/200 RBAC and spoofed-role rejection | Fixed `dotenv` path resolution in `server/src/db.ts` when running from repo root |
+| Step 4 | `002_cycle_and_scoring_fields.sql`, pure cricket scoring engine + unit tests, advisory-locked simulator, `/api/matches*` routes | Verified 5 unit tests and API/simulator checks | Fixed Express 5 `req.params.id` typing (`String(req.params.id)`) and `cp -r` nesting `dist/migrations/migrations` by cleaning `dist/migrations` before copy |

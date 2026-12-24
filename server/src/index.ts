@@ -1,8 +1,11 @@
 import express from 'express';
 import cors from 'cors';
 import { pool } from './db.js';
+import { runMigrations } from './migrate.js';
 import { authRouter } from './routes/auth.js';
+import { matchesRouter } from './routes/matches.js';
 import { seedAdmin } from './seedAdmin.js';
+import { startDemoSimulator } from './services/simulator.js';
 
 export const app = express();
 
@@ -14,18 +17,21 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/matches', matchesRouter);
 
 const port = Number(process.env.PORT) || 3000;
 
 if (process.env.NODE_ENV !== 'test') {
-  seedAdmin()
+  runMigrations()
+    .then(() => seedAdmin())
+    .then(() => startDemoSimulator(3000))
     .then(() => {
       app.listen(port, () => {
         console.log(`Krikbuzz Live server listening on port ${port}`);
       });
     })
     .catch((err) => {
-      console.error('Failed to seed admin on startup:', err);
+      console.error('Failed to initialize server:', err);
       process.exit(1);
     });
 }
