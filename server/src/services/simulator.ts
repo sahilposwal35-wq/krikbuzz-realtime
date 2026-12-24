@@ -7,6 +7,7 @@ import {
   type MatchState,
 } from '../engine/cricket.js';
 import { broadcastMatchEvent } from '../ws/hub.js';
+import { getLeaderboard, scoreOverPredictions } from './predictions.js';
 
 export class MatchNotFoundError extends Error {
   constructor(matchId: string) {
@@ -42,6 +43,7 @@ export async function deliverBalls(
   const client = await pool.connect();
   const insertedBalls: BallRecord[] = [];
   let latestState!: MatchState;
+  let leaderboardUpdated = false;
 
   try {
     await client.query('BEGIN');
@@ -162,6 +164,23 @@ export async function deliverBalls(
         },
         cycleBalls,
       );
+
+      const innState = latestState.innings.find(
+        (inn) => inn.innings === savedBall.innings,
+      );
+      const isOverEnd = savedBall.is_legal && savedBall.ball_in_over === 6;
+      if (isOverEnd || innState?.isComplete) {
+        const scored = await scoreOverPredictions(
+          client,
+          matchId,
+          savedBall.cycle,
+          savedBall.innings,
+          savedBall.over_number,
+        );
+        if (scored) {
+          leaderboardUpdated = true;
+        }
+      }
     }
 
     await client.query(
@@ -188,6 +207,14 @@ export async function deliverBalls(
       await broadcastMatchEvent(matchId, {
         type: 'ball',
         ...ball,
+      });
+    }
+
+    if (leaderboardUpdated) {
+      const leaderboard = await getLeaderboard(matchId);
+      await broadcastMatchEvent(matchId, {
+        type: 'leaderboard',
+        leaderboard,
       });
     }
 

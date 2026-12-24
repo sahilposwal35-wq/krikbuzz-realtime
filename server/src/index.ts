@@ -5,6 +5,7 @@ import { pool } from './db.js';
 import { runMigrations } from './migrate.js';
 import { authRouter } from './routes/auth.js';
 import { matchesRouter } from './routes/matches.js';
+import { predictionsRouter } from './routes/predictions.js';
 import { seedAdmin } from './seedAdmin.js';
 import { startDemoSimulator } from './services/simulator.js';
 import { attachWebSocketHub } from './ws/hub.js';
@@ -20,6 +21,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/matches', matchesRouter);
+app.use('/api/matches', predictionsRouter);
 
 const port = Number(process.env.PORT) || 3000;
 
