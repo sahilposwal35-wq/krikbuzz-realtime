@@ -8,7 +8,9 @@
     "build": "tsc && rm -rf dist/migrations && cp -r src/migrations dist/migrations",
     "start": "node dist/index.js",
     "migrate": "tsx src/migrate.ts",
-    "test": "tsx --test src/engine/cricket.test.ts src/services/predictions.test.ts src/services/moderation.test.ts src/services/ai.test.ts"
+    "test": "tsx --test src/engine/cricket.test.ts src/services/predictions.test.ts src/services/moderation.test.ts src/services/ai.test.ts",
+    "test:contract": "tsx --test src/contract.test.ts",
+    "test:ws": "tsx src/ws/verify-ws.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

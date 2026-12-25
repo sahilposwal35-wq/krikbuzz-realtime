@@ -8,6 +8,11 @@
     "build:server": "npm --prefix server run build",
     "build:client": "npm --prefix client run build",
     "build": "npm run build:server && npm run build:client",
-    "migrate": "npm --prefix server run migrate"
+    "start": "npm --prefix server start",
+    "migrate": "npm --prefix server run migrate",
+    "test:unit": "npm --prefix server test",
+    "test:contract": "npm --prefix server run test:contract",
+    "test:ws": "npm --prefix server run test:ws",
+    "test": "npm run test:unit && npm run test:contract && npm run test:ws"
   }
 }
