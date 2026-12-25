@@ -11,4 +11,5 @@
 | Step 7 | Chat routes (`GET/POST /api/matches/:id/chat`), 5/10s sliding-window limiter (`429`), English+Hinglish filter + Gemini/Groq moderation (`422`), WS chat broadcast | Verified 2 unit tests, 422 moderation, and 429 rate limit | None |
 | Step 8 | Non-blocking ball commentary + hash cache + number check, grounded Ask (`POST /api/matches/:id/ask`), 3-highlight `innings_summaries` | Verified 12 unit tests, commentary persistence, Ask grounding/refusal, and innings summary | Added `old` to out-of-scope regex in `ask.ts` after `ai.test.ts` caught `"How old is Virat Kohli?"` returning `null` |
 | Step 9 | Mobile-first live scoreboard, ball-by-ball commentary feed, `useMatchSocket` reconnect hook (`since=lastSeq` + exponential backoff), accessible `AuthModal` | Verified TS/Vite build & dev proxy | None |
-| Step 10 | `PredictionsPanel`, `ChatPanel` (`429`/`422` feedback), `AskPanel` + innings highlights, responsive mobile tabs + desktop 2-col layout | Pending review | Pending verification |
+| Step 10 | `PredictionsPanel`, `ChatPanel` (`429`/`422` feedback), `AskPanel` + innings highlights, responsive mobile tabs + desktop 2-col layout | Verified build & proxied endpoints | None |
+| Step 11 | PWA `manifest.json` + `/sw.js` offline cache + `localStorage` scorecard snapshot, Web Speech API mic button in `AskPanel` | Pending review | Pending verification |

@@ -13,11 +13,35 @@ const QUICK_QUESTIONS = [
   'Current partnership?',
 ];
 
+interface SpeechRecognitionResultEvent {
+  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+}
+
+interface BrowserSpeechRecognition {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((e: SpeechRecognitionResultEvent) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+}
+
+function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null {
+  const w = window as unknown as {
+    SpeechRecognition?: new () => BrowserSpeechRecognition;
+    webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
 export function AskPanel({ matchId, summaries }: AskPanelProps) {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const speechSupported = Boolean(getSpeechRecognitionCtor());
 
   const askQuestion = async (q: string) => {
     const trimmed = q.trim();
@@ -49,6 +73,36 @@ export function AskPanel({ matchId, summaries }: AskPanelProps) {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     void askQuestion(question);
+  };
+
+  const handleVoiceAsk = () => {
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor || listening) return;
+
+    const recognition = new Ctor();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    setListening(true);
+    setError(null);
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        setQuestion(transcript);
+        void askQuestion(transcript);
+      }
+    };
+    recognition.onerror = () => {
+      setError('Could not capture voice input.');
+      setListening(false);
+    };
+    recognition.onend = () => {
+      setListening(false);
+    };
+
+    recognition.start();
   };
 
   return (
@@ -84,6 +138,22 @@ export function AskPanel({ matchId, summaries }: AskPanelProps) {
             placeholder="Ask about score, top scorer, extras..."
             className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
           />
+          {speechSupported && (
+            <button
+              type="button"
+              onClick={handleVoiceAsk}
+              disabled={loading || listening}
+              aria-label="Voice ask"
+              title="Ask with voice"
+              className={`rounded-xl border px-3 py-2 text-sm transition ${
+                listening
+                  ? 'border-rose-400 bg-rose-500/20 text-rose-300 animate-pulse'
+                  : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-emerald-500/60 hover:text-white'
+              }`}
+            >
+              🎤
+            </button>
+          )}
           <button
             type="submit"
             disabled={loading || !question.trim()}

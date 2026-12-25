@@ -18,6 +18,7 @@ import type {
 import { deriveScoreboardFromBalls } from './utils/cricket.ts';
 
 const MATCH_ID = 'demo';
+const OFFLINE_SNAPSHOT_KEY = 'krikbuzz_offline_snapshot';
 
 type MobileTab = 'feed' | 'predict' | 'chat' | 'ask';
 
@@ -103,6 +104,16 @@ export default function App() {
       const ballsJson = (await ballsRes.json()) as { balls: BallRecord[] };
       setBalls(ballsJson.balls);
 
+      if (demoMatch?.scoreboard) {
+        localStorage.setItem(
+          OFFLINE_SNAPSHOT_KEY,
+          JSON.stringify({
+            scoreboard: demoMatch.scoreboard,
+            balls: ballsJson.balls,
+          }),
+        );
+      }
+
       if (lbRes.ok) {
         const lbJson = (await lbRes.json()) as { leaderboard: LeaderboardEntry[] };
         setLeaderboard(lbJson.leaderboard);
@@ -116,6 +127,20 @@ export default function App() {
         setSummaries(sumJson.summaries);
       }
     } catch (err) {
+      const cachedRaw = localStorage.getItem(OFFLINE_SNAPSHOT_KEY);
+      if (cachedRaw) {
+        try {
+          const cached = JSON.parse(cachedRaw) as {
+            scoreboard: MatchScoreboard;
+            balls: BallRecord[];
+          };
+          setBaseScoreboard(cached.scoreboard);
+          setBalls(cached.balls);
+          return;
+        } catch {
+          // Ignore corrupt snapshot
+        }
+      }
       setError(
         err instanceof Error ? err.message : 'Unable to reach match server',
       );
