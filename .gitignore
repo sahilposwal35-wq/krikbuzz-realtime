@@ -4,6 +4,7 @@ dist/
 *.log
 .DS_Store
 coverage/
+*.tsbuildinfo
 
 # Local specs
 agent_master_instructions.md

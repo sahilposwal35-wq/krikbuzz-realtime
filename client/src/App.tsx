@@ -81,6 +81,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [simulating, setSimulating] = useState(false);
+  const [alertsEnabled, setAlertsEnabled] = useState(false);
 
   const loadInitialMatch = useCallback(async () => {
     setLoading(true);
@@ -153,12 +154,25 @@ export default function App() {
     void loadInitialMatch();
   }, [loadInitialMatch]);
 
-  const handleBall = useCallback((incoming: BallRecord) => {
-    setBalls((prev) => {
-      if (prev.some((b) => b.seq === incoming.seq)) return prev;
-      return [...prev, incoming];
-    });
-  }, []);
+  const handleBall = useCallback(
+    (incoming: BallRecord) => {
+      setBalls((prev) => {
+        if (prev.some((b) => b.seq === incoming.seq)) return prev;
+        if (
+          alertsEnabled &&
+          incoming.is_wicket &&
+          typeof Notification !== 'undefined' &&
+          Notification.permission === 'granted'
+        ) {
+          new Notification('WICKET! Krikbuzz Live', {
+            body: `${incoming.batter} is ${incoming.wicket_type || 'out'} off ${incoming.bowler}!`,
+          });
+        }
+        return [...prev, incoming];
+      });
+    },
+    [alertsEnabled],
+  );
 
   const handleCommentary = useCallback((seq: number, commentary: string) => {
     setBalls((prev) =>
@@ -219,6 +233,21 @@ export default function App() {
     setUser(null);
   };
 
+  const handleToggleAlerts = async () => {
+    if (typeof Notification === 'undefined') return;
+    if (alertsEnabled) {
+      setAlertsEnabled(false);
+      return;
+    }
+    const perm =
+      Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+    if (perm === 'granted') {
+      setAlertsEnabled(true);
+    }
+  };
+
   const handleSimulateBall = async () => {
     if (!token) return;
     setSimulating(true);
@@ -257,6 +286,22 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2">
+            {typeof Notification !== 'undefined' && (
+              <button
+                type="button"
+                onClick={() => void handleToggleAlerts()}
+                aria-pressed={alertsEnabled}
+                title="Toggle wicket push notifications"
+                className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                  alertsEnabled
+                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                    : 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                {alertsEnabled ? '🔔 Wickets On' : '🔕 Alerts'}
+              </button>
+            )}
+
             {user?.role === 'admin' && (
               <button
                 type="button"
