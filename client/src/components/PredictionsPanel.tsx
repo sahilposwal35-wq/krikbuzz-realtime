@@ -1,0 +1,207 @@
+import { useState } from 'react';
+import type {
+  BallRecord,
+  LeaderboardEntry,
+  MatchScoreboard,
+} from '../types.ts';
+
+interface PredictionsPanelProps {
+  matchId: string;
+  scoreboard: MatchScoreboard;
+  balls: BallRecord[];
+  leaderboard: LeaderboardEntry[];
+  token: string | null;
+  onRequireAuth: () => void;
+}
+
+const BUCKETS = ['0-5', '6-10', '11+'] as const;
+type Bucket = (typeof BUCKETS)[number];
+
+export function PredictionsPanel({
+  matchId,
+  scoreboard,
+  balls,
+  leaderboard,
+  token,
+  onRequireAuth,
+}: PredictionsPanelProps) {
+  const [selectedBucket, setSelectedBucket] = useState<Bucket | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+  } | null>(null);
+  const [submittedKey, setSubmittedKey] = useState<string | null>(null);
+
+  const innBalls = balls.filter(
+    (b) => b.cycle === scoreboard.cycle && b.innings === scoreboard.currentInnings,
+  );
+  const maxStartedOver = innBalls.reduce(
+    (max, b) => Math.max(max, b.over_number),
+    0,
+  );
+  const nextOver = maxStartedOver + 1;
+  const isWindowOpen =
+    scoreboard.status === 'live' && nextOver <= scoreboard.oversLimit;
+  const currentKey = `${scoreboard.cycle}-${scoreboard.currentInnings}-${nextOver}`;
+  const alreadySubmitted = submittedKey === currentKey;
+
+  const submitPrediction = async (bucket: Bucket) => {
+    if (!token) {
+      onRequireAuth();
+      return;
+    }
+    setSelectedBucket(bucket);
+    setSubmitting(true);
+    setFeedback(null);
+
+    try {
+      const res = await fetch(`/api/matches/${matchId}/predictions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          innings: scoreboard.currentInnings,
+          over: nextOver,
+          bucket,
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+
+      if (!res.ok) {
+        setFeedback({
+          type: 'err',
+          text: data.error || 'Could not submit prediction',
+        });
+        return;
+      }
+
+      setSubmittedKey(currentKey);
+      setFeedback({
+        type: 'ok',
+        text: `Locked "${bucket}" for Innings ${scoreboard.currentInnings}, Over ${nextOver}.`,
+      });
+    } catch {
+      setFeedback({ type: 'err', text: 'Network error submitting prediction.' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section
+      aria-label="Over predictions and leaderboard"
+      className="space-y-4"
+    >
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+            Predict Next Over
+          </h3>
+          {isWindowOpen ? (
+            <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+              Inn {scoreboard.currentInnings} · Over {nextOver} Open
+            </span>
+          ) : (
+            <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs text-slate-400">
+              Locked
+            </span>
+          )}
+        </div>
+
+        <p className="mt-1.5 text-xs text-slate-400">
+          +10 pts exact bucket, +3 pts adjacent. Locks as soon as ball 1 is bowled.
+        </p>
+
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {BUCKETS.map((bucket) => {
+            const active = selectedBucket === bucket && alreadySubmitted;
+            return (
+              <button
+                key={bucket}
+                type="button"
+                disabled={!isWindowOpen || submitting || alreadySubmitted}
+                onClick={() => void submitPrediction(bucket)}
+                className={`rounded-xl border py-2.5 text-sm font-semibold transition ${
+                  active
+                    ? 'border-emerald-400 bg-emerald-500 text-slate-950'
+                    : 'border-slate-700 bg-slate-950 text-slate-200 hover:border-emerald-500/60 hover:text-white disabled:opacity-50'
+                }`}
+              >
+                {bucket} runs
+              </button>
+            );
+          })}
+        </div>
+
+        {!token && (
+          <button
+            type="button"
+            onClick={onRequireAuth}
+            className="mt-3 text-xs font-medium text-emerald-400 hover:underline"
+          >
+            Sign in to submit predictions →
+          </button>
+        )}
+
+        {feedback && (
+          <p
+            role={feedback.type === 'err' ? 'alert' : 'status'}
+            className={`mt-3 rounded-lg px-3 py-2 text-xs ${
+              feedback.type === 'ok'
+                ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                : 'border border-rose-500/30 bg-rose-500/10 text-rose-300'
+            }`}
+          >
+            {feedback.text}
+          </p>
+        )}
+      </div>
+
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+          Live Leaderboard
+        </h3>
+
+        {leaderboard.length === 0 ? (
+          <p className="mt-4 py-4 text-center text-xs text-slate-400">
+            No predictions scored yet. Pick a bucket above!
+          </p>
+        ) : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400">
+                  <th className="py-2 pr-2">#</th>
+                  <th className="py-2 pr-2">Fan</th>
+                  <th className="py-2 pr-2 text-right">Scored</th>
+                  <th className="py-2 text-right">Pts</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                {leaderboard.map((row, idx) => (
+                  <tr key={row.user_id} className="text-slate-200">
+                    <td className="py-2 pr-2 font-mono text-slate-400">
+                      {idx + 1}
+                    </td>
+                    <td className="py-2 pr-2 font-medium truncate max-w-[10rem]">
+                      {row.name}
+                    </td>
+                    <td className="py-2 pr-2 text-right text-slate-400">
+                      {row.scored_predictions}/{row.total_predictions}
+                    </td>
+                    <td className="py-2 text-right font-bold text-emerald-400">
+                      {row.points}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

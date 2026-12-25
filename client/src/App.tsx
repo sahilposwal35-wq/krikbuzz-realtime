@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AskPanel } from './components/AskPanel.tsx';
 import { AuthModal } from './components/AuthModal.tsx';
 import { BallFeed } from './components/BallFeed.tsx';
+import { ChatPanel } from './components/ChatPanel.tsx';
+import { PredictionsPanel } from './components/PredictionsPanel.tsx';
 import { ScoreboardCard } from './components/ScoreboardCard.tsx';
 import { useMatchSocket } from './hooks/useMatchSocket.ts';
 import type {
   BallRecord,
+  ChatMessage,
+  InningsSummary,
+  LeaderboardEntry,
   MatchApiItem,
   MatchScoreboard,
   User,
@@ -12,6 +18,8 @@ import type {
 import { deriveScoreboardFromBalls } from './utils/cricket.ts';
 
 const MATCH_ID = 'demo';
+
+type MobileTab = 'feed' | 'predict' | 'chat' | 'ask';
 
 const EMPTY_SCOREBOARD: MatchScoreboard = {
   matchId: MATCH_ID,
@@ -61,10 +69,14 @@ export default function App() {
   const [token, setToken] = useState<string | null>(initialAuth.token);
   const [user, setUser] = useState<User | null>(initialAuth.user);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<MobileTab>('feed');
 
   const [baseScoreboard, setBaseScoreboard] =
     useState<MatchScoreboard>(EMPTY_SCOREBOARD);
   const [balls, setBalls] = useState<BallRecord[]>([]);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [summaries, setSummaries] = useState<InningsSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [simulating, setSimulating] = useState(false);
@@ -73,9 +85,12 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
-      const [matchRes, ballsRes] = await Promise.all([
+      const [matchRes, ballsRes, lbRes, chatRes, sumRes] = await Promise.all([
         fetch('/api/matches'),
         fetch(`/api/matches/${MATCH_ID}/balls?since=0`),
+        fetch(`/api/matches/${MATCH_ID}/leaderboard`),
+        fetch(`/api/matches/${MATCH_ID}/chat`),
+        fetch(`/api/matches/${MATCH_ID}/summary`),
       ]);
       if (!matchRes.ok || !ballsRes.ok) {
         throw new Error('Failed to load match data');
@@ -83,12 +98,23 @@ export default function App() {
 
       const matchJson = (await matchRes.json()) as { matches: MatchApiItem[] };
       const demoMatch = matchJson.matches.find((m) => m.id === MATCH_ID);
-      if (demoMatch?.scoreboard) {
-        setBaseScoreboard(demoMatch.scoreboard);
-      }
+      if (demoMatch?.scoreboard) setBaseScoreboard(demoMatch.scoreboard);
 
       const ballsJson = (await ballsRes.json()) as { balls: BallRecord[] };
       setBalls(ballsJson.balls);
+
+      if (lbRes.ok) {
+        const lbJson = (await lbRes.json()) as { leaderboard: LeaderboardEntry[] };
+        setLeaderboard(lbJson.leaderboard);
+      }
+      if (chatRes.ok) {
+        const chatJson = (await chatRes.json()) as { messages: ChatMessage[] };
+        setChatMessages(chatJson.messages);
+      }
+      if (sumRes.ok) {
+        const sumJson = (await sumRes.json()) as { summaries: InningsSummary[] };
+        setSummaries(sumJson.summaries);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to reach match server',
@@ -115,6 +141,20 @@ export default function App() {
     );
   }, []);
 
+  const handleChat = useCallback((msg: ChatMessage) => {
+    setChatMessages((prev) => {
+      if (prev.some((m) => m.id === msg.id)) return prev;
+      return [...prev.slice(-49), msg];
+    });
+  }, []);
+
+  const handleSummary = useCallback((summary: InningsSummary) => {
+    setSummaries((prev) => {
+      const rest = prev.filter((s) => s.innings !== summary.innings);
+      return [...rest, summary].sort((a, b) => a.innings - b.innings);
+    });
+  }, []);
+
   const lastSeq = useMemo(
     () =>
       balls.reduce(
@@ -130,6 +170,9 @@ export default function App() {
     enabled: !loading,
     onBall: handleBall,
     onCommentary: handleCommentary,
+    onLeaderboard: setLeaderboard,
+    onChat: handleChat,
+    onInningsSummary: handleSummary,
   });
 
   const scoreboard = useMemo(
@@ -168,10 +211,17 @@ export default function App() {
     }
   };
 
+  const tabs: Array<{ id: MobileTab; label: string }> = [
+    { id: 'feed', label: 'Feed' },
+    { id: 'predict', label: 'Predict' },
+    { id: 'chat', label: 'Chat' },
+    { id: 'ask', label: 'Ask AI' },
+  ];
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-sm font-black text-slate-950">
               KB
@@ -219,15 +269,70 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl space-y-4 px-4 py-4 sm:py-6">
+      <main className="mx-auto max-w-6xl space-y-4 px-4 py-4 sm:py-6">
         <ScoreboardCard scoreboard={scoreboard} wsStatus={wsStatus} />
-        <BallFeed
-          balls={balls}
-          cycle={scoreboard.cycle}
-          loading={loading}
-          error={error}
-          onRetry={loadInitialMatch}
-        />
+
+        {/* Mobile tab bar */}
+        <div
+          role="tablist"
+          aria-label="Match sections"
+          className="grid grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1 lg:hidden"
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`rounded-lg py-2 text-xs font-semibold transition ${
+                activeTab === tab.id
+                  ? 'bg-emerald-500 text-slate-950'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="lg:grid lg:grid-cols-12 lg:gap-4 space-y-4 lg:space-y-0">
+          <div className={`lg:col-span-7 space-y-4 ${activeTab === 'feed' ? 'block' : 'hidden lg:block'}`}>
+            <BallFeed
+              balls={balls}
+              cycle={scoreboard.cycle}
+              loading={loading}
+              error={error}
+              onRetry={loadInitialMatch}
+            />
+          </div>
+
+          <div className="lg:col-span-5 space-y-4">
+            <div className={activeTab === 'predict' ? 'block' : 'hidden lg:block'}>
+              <PredictionsPanel
+                matchId={MATCH_ID}
+                scoreboard={scoreboard}
+                balls={balls}
+                leaderboard={leaderboard}
+                token={token}
+                onRequireAuth={() => setAuthModalOpen(true)}
+              />
+            </div>
+
+            <div className={activeTab === 'chat' ? 'block' : 'hidden lg:block'}>
+              <ChatPanel
+                matchId={MATCH_ID}
+                messages={chatMessages}
+                token={token}
+                onRequireAuth={() => setAuthModalOpen(true)}
+              />
+            </div>
+
+            <div className={activeTab === 'ask' ? 'block' : 'hidden lg:block'}>
+              <AskPanel matchId={MATCH_ID} summaries={summaries} />
+            </div>
+          </div>
+        </div>
       </main>
 
       <AuthModal
