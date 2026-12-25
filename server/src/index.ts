@@ -4,6 +4,7 @@ import cors from 'cors';
 import { pool } from './db.js';
 import { runMigrations } from './migrate.js';
 import { authRouter } from './routes/auth.js';
+import { chatRouter } from './routes/chat.js';
 import { matchesRouter } from './routes/matches.js';
 import { predictionsRouter } from './routes/predictions.js';
 import { seedAdmin } from './seedAdmin.js';
@@ -22,6 +23,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/matches', matchesRouter);
 app.use('/api/matches', predictionsRouter);
+app.use('/api/matches', chatRouter);
 
 const port = Number(process.env.PORT) || 3000;
 
