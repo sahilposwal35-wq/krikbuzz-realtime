@@ -8,6 +8,10 @@ import {
 } from '../engine/cricket.js';
 import { broadcastMatchEvent } from '../ws/hub.js';
 import { getLeaderboard, scoreOverPredictions } from './predictions.js';
+import {
+  scheduleBallCommentary,
+  scheduleInningsSummary,
+} from './commentary.js';
 
 export class MatchNotFoundError extends Error {
   constructor(matchId: string) {
@@ -42,6 +46,11 @@ export async function deliverBalls(
 ): Promise<{ balls: BallRecord[]; match: MatchState }> {
   const client = await pool.connect();
   const insertedBalls: BallRecord[] = [];
+  const completedInnings: Array<{
+    cycle: number;
+    innings: number;
+    battingTeam: string;
+  }> = [];
   let latestState!: MatchState;
   let leaderboardUpdated = false;
 
@@ -181,6 +190,13 @@ export async function deliverBalls(
           leaderboardUpdated = true;
         }
       }
+      if (innState?.isComplete) {
+        completedInnings.push({
+          cycle: savedBall.cycle,
+          innings: savedBall.innings,
+          battingTeam: innState.battingTeam,
+        });
+      }
     }
 
     await client.query(
@@ -208,6 +224,16 @@ export async function deliverBalls(
         type: 'ball',
         ...ball,
       });
+      scheduleBallCommentary(matchId, ball);
+    }
+
+    for (const doneInn of completedInnings) {
+      scheduleInningsSummary(
+        matchId,
+        doneInn.cycle,
+        doneInn.innings,
+        doneInn.battingTeam,
+      );
     }
 
     if (leaderboardUpdated) {
