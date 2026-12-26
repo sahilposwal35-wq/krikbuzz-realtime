@@ -4,7 +4,7 @@ import {
   buildTemplateCommentary,
   hasOnlyAllowedNumbers,
 } from './commentary.js';
-import { classifyIntentByRules } from './ask.js';
+import { classifyIntentByRules, findPlayers } from './ask.js';
 import { generateText, resetLlmCooldowns } from './llm.js';
 import type { BallRecord } from '../engine/cricket.js';
 
@@ -58,6 +58,14 @@ describe('AI commentary guardrails and Ask intent rules', () => {
     assert.equal(classifyIntentByRules('Who has the best bowling figures?'), 'BEST_BOWLER');
     assert.equal(classifyIntentByRules('What is the weather in Melbourne?'), 'UNSUPPORTED');
     assert.equal(classifyIntentByRules('How old is Virat Kohli?'), 'UNSUPPORTED');
+    assert.equal(classifyIntentByRules('What is the required run rate?'), 'UNSUPPORTED');
+    assert.equal(classifyIntentByRules('What was the first innings score?'), 'UNSUPPORTED');
+    assert.equal(classifyIntentByRules('How many sixes did Kohli hit?'), 'UNSUPPORTED');
+  });
+
+  it('matches unique and ambiguous player surnames', () => {
+    assert.deepEqual(findPlayers('How many runs did Sharma score?'), ['R. Sharma']);
+    assert.deepEqual(findPlayers('How many runs did Yadav score?'), ['S. Yadav', 'K. Yadav']);
   });
 
   it('pauses LLM provider for 10m after a 429 quota error without leaking keys', async () => {

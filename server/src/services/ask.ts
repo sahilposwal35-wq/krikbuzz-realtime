@@ -30,7 +30,7 @@ export function classifyIntentByRules(question: string): AskIntent | null {
   const q = question.toLowerCase();
 
   if (
-    /\b(weather|rain|temperature|forecast|age|old|born|birthday|salary|net worth|wife|stadium|capacity|tomorrow|who will win|predict|umpire name|toss)\b/.test(
+    /\b(weather|rain|temperature|forecast|age|old|born|birthday|salary|net worth|wife|stadium|capacity|tomorrow|who will win|predict|umpire name|toss|required (run )?rate|rrr|first innings|second innings|earlier innings|previous innings|six(es)?|four(s)?|boundar(y|ies)|strike rate|economy|powerplay|last (match|over|ball)|previous (match|over|ball))\b/.test(
       q,
     )
   ) {
@@ -105,7 +105,7 @@ async function answerPlayerQuestion(
   player: string,
   question: string,
 ): Promise<string> {
-  const bowling = /\b(wickets?|bowl\w*|conceded|economy)\b/i.test(question);
+  const bowling = /\b(wickets?|bowl\w*|conceded)\b/i.test(question);
   if (!bowling && !/\b(runs?|score[ds]?|balls?|batting)\b/i.test(question)) return REFUSAL_MESSAGE;
 
   if (bowling) {

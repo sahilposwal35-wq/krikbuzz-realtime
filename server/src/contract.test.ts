@@ -178,7 +178,7 @@ describe('Krikbuzz Live API contract', () => {
     assert.equal(limited.status, 429);
   });
 
-  it('ask returns grounded stats and refuses out-of-scope questions', async () => {
+  it('ask handles player stats, ambiguous surnames, and refuses unsupported queries', async () => {
     const score = await jsonReq('/api/matches/demo/ask', {
       method: 'POST',
       body: JSON.stringify({ question: 'What is the current score?' }),
@@ -186,14 +186,43 @@ describe('Krikbuzz Live API contract', () => {
     assert.equal(score.status, 200);
     assert.equal(typeof score.body.answer, 'string');
 
-    const refused = await jsonReq('/api/matches/demo/ask', {
+    const runs = await jsonReq('/api/matches/demo/ask', {
       method: 'POST',
-      body: JSON.stringify({ question: 'What is the weather in Melbourne?' }),
+      body: JSON.stringify({ question: 'How many runs did Sharma score?' }),
     });
-    assert.equal(refused.status, 200);
-    assert.ok(
-      String(refused.body.answer).includes('not available in the match data'),
-    );
+    assert.equal(runs.status, 200);
+    assert.ok(String(runs.body.answer).includes('R. Sharma'));
+
+    const wickets = await jsonReq('/api/matches/demo/ask', {
+      method: 'POST',
+      body: JSON.stringify({ question: 'How many wickets did Starc take?' }),
+    });
+    assert.equal(wickets.status, 200);
+    assert.ok(String(wickets.body.answer).includes('M. Starc'));
+
+    const ambig = await jsonReq('/api/matches/demo/ask', {
+      method: 'POST',
+      body: JSON.stringify({ question: 'How many runs did Yadav score?' }),
+    });
+    assert.equal(ambig.status, 200);
+    assert.ok(String(ambig.body.answer).includes('S. Yadav or K. Yadav'));
+
+    for (const q of [
+      'What is the required run rate?',
+      'What was the score in the earlier innings?',
+      'How many sixes did Kohli hit?',
+      'What is the weather in Melbourne?',
+    ]) {
+      const res = await jsonReq('/api/matches/demo/ask', {
+        method: 'POST',
+        body: JSON.stringify({ question: q }),
+      });
+      assert.equal(res.status, 200);
+      assert.ok(
+        String(res.body.answer).includes('not available in the match data'),
+        `Expected refusal for: ${q}`,
+      );
+    }
   });
 
   it('malformed JSON returns a JSON 400 error', async () => {
