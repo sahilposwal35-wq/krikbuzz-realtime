@@ -64,37 +64,37 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-stadium)]/85 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
-      <div className="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+      <div className="w-full max-w-sm rounded-2xl border border-[var(--border-stadium)] bg-[var(--bg-card)] p-6 shadow-2xl">
         <div className="flex items-center justify-between">
-          <h2 id="auth-modal-title" className="text-lg font-semibold text-white">
+          <h2 id="auth-modal-title" className="font-display text-xl font-bold text-[var(--text-primary)]">
             {mode === 'login' ? 'Sign in to Krikbuzz' : 'Create Fan Account'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close authentication modal"
-            className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-800 hover:text-white focus:outline-2 focus:outline-emerald-400"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]"
           >
-            ✕
+            X
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2 rounded-lg bg-slate-950 p-1">
+        <div className="mt-4 grid grid-cols-2 gap-2 rounded-lg bg-[var(--bg-inset)] p-1">
           <button
             type="button"
             onClick={() => {
               setMode('login');
               setError(null);
             }}
-            className={`rounded-md py-1.5 text-sm font-medium transition ${
+            className={`min-h-[44px] rounded-md py-1.5 text-sm font-medium transition ${
               mode === 'login'
-                ? 'bg-emerald-500 text-slate-950'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[var(--accent-pitch)] text-slate-950'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             Sign In
@@ -105,10 +105,10 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
               setMode('signup');
               setError(null);
             }}
-            className={`rounded-md py-1.5 text-sm font-medium transition ${
+            className={`min-h-[44px] rounded-md py-1.5 text-sm font-medium transition ${
               mode === 'signup'
-                ? 'bg-emerald-500 text-slate-950'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[var(--accent-pitch)] text-slate-950'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             Sign Up
@@ -178,7 +178,7 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
           {error && (
             <p
               role="alert"
-              className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+              className="rounded-lg border border-[var(--accent-floodlight)]/40 bg-[var(--accent-floodlight)]/10 px-3 py-2 text-xs text-[var(--accent-floodlight)]"
             >
               {error}
             </p>
@@ -187,7 +187,7 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            className="min-h-[44px] w-full rounded-lg bg-[var(--accent-pitch)] py-2 text-sm font-semibold text-slate-950 transition hover:opacity-90 disabled:opacity-50"
           >
             {submitting
               ? 'Please wait...'

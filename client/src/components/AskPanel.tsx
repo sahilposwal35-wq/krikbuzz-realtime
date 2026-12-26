@@ -107,11 +107,11 @@ export function AskPanel({ matchId, summaries }: AskPanelProps) {
 
   return (
     <section aria-label="Ask the Match AI" className="space-y-4">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+      <div className="rounded-2xl border border-[var(--border-stadium)] bg-[var(--bg-card)] p-4">
+        <h3 className="font-display text-base font-bold uppercase tracking-wider text-[var(--text-primary)]">
           Ask the Match
         </h3>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-[var(--text-muted)]">
           Grounded strictly in live SQL match stats.
         </p>
 
@@ -121,7 +121,7 @@ export function AskPanel({ matchId, summaries }: AskPanelProps) {
               key={q}
               type="button"
               onClick={() => void askQuestion(q)}
-              className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-300 hover:border-emerald-500/60 hover:text-white"
+              className="min-h-[44px] rounded-full border border-[var(--border-stadium)] bg-[var(--bg-inset)] px-3 py-1.5 text-xs text-[var(--text-primary)] hover:border-[var(--accent-floodlight)]/60"
             >
               {q}
             </button>
@@ -136,7 +136,7 @@ export function AskPanel({ matchId, summaries }: AskPanelProps) {
             maxLength={300}
             aria-label="Ask a question about the match"
             placeholder="Ask about score, top scorer, extras..."
-            className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--border-stadium)] bg-[var(--bg-inset)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-pitch)] focus:outline-none"
           />
           {speechSupported && (
             <button
@@ -145,19 +145,19 @@ export function AskPanel({ matchId, summaries }: AskPanelProps) {
               disabled={loading || listening}
               aria-label="Voice ask"
               title="Ask with voice"
-              className={`rounded-xl border px-3 py-2 text-sm transition ${
+              className={`min-h-[44px] min-w-[44px] rounded-xl border px-3 py-2 text-sm transition ${
                 listening
-                  ? 'border-rose-400 bg-rose-500/20 text-rose-300 animate-pulse'
-                  : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-emerald-500/60 hover:text-white'
+                  ? 'border-[var(--accent-floodlight)] bg-[var(--accent-floodlight)]/20 text-[var(--accent-floodlight)] animate-pulse'
+                  : 'border-[var(--border-stadium)] bg-[var(--bg-inset)] text-[var(--text-primary)] hover:border-[var(--accent-floodlight)]/60'
               }`}
             >
-              🎤
+              Mic
             </button>
           )}
           <button
             type="submit"
             disabled={loading || !question.trim()}
-            className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+            className="min-h-[44px] rounded-xl bg-[var(--accent-pitch)] px-4 py-2 text-sm font-semibold text-slate-950 hover:opacity-90 disabled:opacity-50"
           >
             {loading ? '...' : 'Ask'}
           </button>
@@ -166,7 +166,7 @@ export function AskPanel({ matchId, summaries }: AskPanelProps) {
         {error && (
           <p
             role="alert"
-            className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+            className="mt-3 rounded-lg border border-[var(--accent-floodlight)]/35 bg-[var(--accent-floodlight)]/10 px-3 py-2 text-xs text-[var(--accent-floodlight)]"
           >
             {error}
           </p>
@@ -175,7 +175,7 @@ export function AskPanel({ matchId, summaries }: AskPanelProps) {
         {answer && !error && (
           <div
             role="status"
-            className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-100"
+            className="mt-3 rounded-xl border border-[var(--accent-pitch)]/35 bg-[var(--accent-pitch)]/10 p-3 text-sm text-[var(--text-primary)]"
           >
             {answer}
           </div>
@@ -183,17 +183,17 @@ export function AskPanel({ matchId, summaries }: AskPanelProps) {
       </div>
 
       {summaries.length > 0 && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+        <div className="rounded-2xl border border-[var(--border-stadium)] bg-[var(--bg-card)] p-4">
+          <h3 className="font-display text-base font-bold uppercase tracking-wider text-[var(--text-primary)]">
             Innings Highlights
           </h3>
           <div className="mt-3 space-y-3">
             {summaries.map((s) => (
               <div
                 key={s.innings}
-                className="rounded-xl border border-slate-800 bg-slate-950/70 p-3"
+                className="rounded-xl border border-[var(--border-stadium)] bg-[var(--bg-inset)] p-3"
               >
-                <div className="text-xs font-semibold text-emerald-400">
+                <div className="text-xs font-semibold text-[var(--accent-floodlight)]">
                   Innings {s.innings}
                 </div>
                 <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-slate-300">

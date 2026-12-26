@@ -70,30 +70,30 @@ export function ChatPanel({
   return (
     <section
       aria-label="Live fan chat"
-      className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
+      className="flex flex-col rounded-2xl border border-[var(--border-stadium)] bg-[var(--bg-card)] p-4"
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+        <h3 className="font-display text-base font-bold uppercase tracking-wider text-[var(--text-primary)]">
           Fan Chat
         </h3>
-        <span className="text-xs text-slate-400">5 msgs / 10s</span>
+        <span className="text-xs text-[var(--text-muted)]">5 msgs / 10s</span>
       </div>
 
       <ul
         ref={listRef}
-        className="mt-3 h-64 space-y-2 overflow-y-auto rounded-xl border border-slate-800/80 bg-slate-950/70 p-3"
+        className="mt-3 h-64 space-y-2 overflow-y-auto rounded-xl border border-[var(--border-stadium)] bg-[var(--bg-inset)] p-3"
       >
         {messages.length === 0 ? (
-          <li className="py-12 text-center text-xs text-slate-400">
+          <li className="py-12 text-center text-xs text-[var(--text-muted)]">
             No messages yet. Start the match banter!
           </li>
         ) : (
           messages.map((msg) => (
             <li key={msg.id} className="text-sm leading-snug">
-              <span className="font-semibold text-emerald-400">
+              <span className="font-semibold text-[var(--accent-pitch)]">
                 {msg.user_name}:{' '}
               </span>
-              <span className="text-slate-200 break-words">{msg.text}</span>
+              <span className="text-[var(--text-primary)] break-words">{msg.text}</span>
             </li>
           ))
         )}
@@ -102,7 +102,7 @@ export function ChatPanel({
       {error && (
         <p
           role="alert"
-          className="mt-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-300"
+          className="mt-2 rounded-lg border border-[var(--accent-floodlight)]/35 bg-[var(--accent-floodlight)]/10 px-3 py-1.5 text-xs text-[var(--accent-floodlight)]"
         >
           {error}
         </p>
@@ -117,12 +117,12 @@ export function ChatPanel({
             maxLength={500}
             aria-label="Chat message"
             placeholder="Say something about the match..."
-            className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--border-stadium)] bg-[var(--bg-inset)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-pitch)] focus:outline-none"
           />
           <button
             type="submit"
             disabled={sending || !text.trim()}
-            className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+            className="min-h-[44px] rounded-xl bg-[var(--accent-pitch)] px-4 py-2 text-sm font-semibold text-slate-950 hover:opacity-90 disabled:opacity-50"
           >
             {sending ? '...' : 'Send'}
           </button>
@@ -131,7 +131,7 @@ export function ChatPanel({
         <button
           type="button"
           onClick={onRequireAuth}
-          className="mt-3 w-full rounded-xl border border-slate-700 bg-slate-950 py-2 text-xs font-semibold text-emerald-400 hover:border-emerald-500/60"
+          className="mt-3 min-h-[44px] w-full rounded-xl border border-[var(--border-stadium)] bg-[var(--bg-inset)] py-2 text-xs font-semibold text-[var(--accent-floodlight)] hover:border-[var(--accent-floodlight)]/60"
         >
           Sign in to join fan chat
         </button>

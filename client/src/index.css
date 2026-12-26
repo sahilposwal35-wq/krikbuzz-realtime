@@ -21,6 +21,12 @@ body {
   background: radial-gradient(circle at top center, var(--bg-pitch) 0%, var(--bg-stadium) 55%);
   color: var(--text-primary);
   min-height: 100vh;
+  overflow-x: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-floodlight);
+  outline-offset: 2px;
 }
 
 .font-display {

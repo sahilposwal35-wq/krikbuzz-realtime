@@ -101,23 +101,23 @@ export function PredictionsPanel({
       aria-label="Over predictions and leaderboard"
       className="space-y-4"
     >
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+      <div className="rounded-2xl border border-[var(--border-stadium)] bg-[var(--bg-card)] p-4">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+          <h3 className="font-display text-base font-bold uppercase tracking-wider text-[var(--text-primary)]">
             Predict Next Over
           </h3>
           {isWindowOpen ? (
-            <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+            <span className="rounded-full border border-[var(--accent-pitch)]/35 bg-[var(--accent-pitch)]/15 px-2.5 py-0.5 text-xs font-medium text-[var(--accent-pitch)]">
               {isNextLoop ? 'Next Loop · ' : ''}Inn {targetInnings} · Over {targetOver} Open
             </span>
           ) : (
-            <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs text-slate-400">
+            <span className="rounded-full bg-[var(--bg-inset)] px-2.5 py-0.5 text-xs text-[var(--text-muted)]">
               Locked
             </span>
           )}
         </div>
 
-        <p className="mt-1.5 text-xs text-slate-400">
+        <p className="mt-1.5 text-xs text-[var(--text-muted)]">
           +10 pts exact bucket, +3 pts adjacent. Locks as soon as ball 1 is bowled.
         </p>
 
@@ -130,10 +130,10 @@ export function PredictionsPanel({
                 type="button"
                 disabled={!isWindowOpen || submitting || alreadySubmitted}
                 onClick={() => void submitPrediction(bucket)}
-                className={`rounded-xl border py-2.5 text-sm font-semibold transition ${
+                className={`min-h-[44px] rounded-xl border py-2.5 text-sm font-semibold transition ${
                   active
-                    ? 'border-emerald-400 bg-emerald-500 text-slate-950'
-                    : 'border-slate-700 bg-slate-950 text-slate-200 hover:border-emerald-500/60 hover:text-white disabled:opacity-50'
+                    ? 'border-[var(--accent-pitch)] bg-[var(--accent-pitch)] text-slate-950'
+                    : 'border-[var(--border-stadium)] bg-[var(--bg-inset)] text-[var(--text-primary)] hover:border-[var(--accent-floodlight)]/60 disabled:opacity-50'
                 }`}
               >
                 {bucket} runs
@@ -146,9 +146,9 @@ export function PredictionsPanel({
           <button
             type="button"
             onClick={onRequireAuth}
-            className="mt-3 text-xs font-medium text-emerald-400 hover:underline"
+            className="mt-3 inline-flex min-h-[44px] items-center text-xs font-medium text-[var(--accent-floodlight)] hover:underline"
           >
-            Sign in to submit predictions →
+            Sign in to submit predictions
           </button>
         )}
 
@@ -157,8 +157,8 @@ export function PredictionsPanel({
             role={feedback.type === 'err' ? 'alert' : 'status'}
             className={`mt-3 rounded-lg px-3 py-2 text-xs ${
               feedback.type === 'ok'
-                ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                : 'border border-rose-500/30 bg-rose-500/10 text-rose-300'
+                ? 'border border-[var(--accent-pitch)]/35 bg-[var(--accent-pitch)]/10 text-[var(--accent-pitch)]'
+                : 'border border-[var(--accent-floodlight)]/35 bg-[var(--accent-floodlight)]/10 text-[var(--accent-floodlight)]'
             }`}
           >
             {feedback.text}
@@ -166,8 +166,8 @@ export function PredictionsPanel({
         )}
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+      <div className="rounded-2xl border border-[var(--border-stadium)] bg-[var(--bg-card)] p-4">
+        <h3 className="font-display text-base font-bold uppercase tracking-wider text-[var(--text-primary)]">
           Live Leaderboard
         </h3>
 

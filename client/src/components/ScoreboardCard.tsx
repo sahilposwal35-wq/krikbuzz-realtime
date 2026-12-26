@@ -161,6 +161,24 @@ export function ScoreboardCard({
         </div>
       </div>
 
+      {wsStatus === 'reconnecting' && (
+        <div
+          role="status"
+          className="mt-3 rounded-lg border border-[var(--accent-floodlight)]/35 bg-[var(--accent-floodlight)]/10 px-3 py-2 text-xs text-[var(--accent-floodlight)]"
+        >
+          Reconnecting to live feed. Missed deliveries will replay automatically.
+        </div>
+      )}
+
+      {wsStatus === 'offline' && (
+        <div
+          role="status"
+          className="mt-3 rounded-lg border border-[var(--border-stadium)] bg-[var(--bg-inset)] px-3 py-2 text-xs text-[var(--text-muted)]"
+        >
+          You are offline. Showing the last saved scorecard.
+        </div>
+      )}
+
       {runsNeeded !== null && scoreboard.status === 'live' && (
         <div className="mt-3 rounded-lg border border-[var(--accent-pitch)]/30 bg-[var(--accent-pitch)]/10 px-3 py-1.5 text-xs text-[var(--text-primary)]">
           Target {scoreboard.target} · Need{' '}

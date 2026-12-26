@@ -12,42 +12,42 @@ function getBallBadge(ball: BallRecord): { label: string; style: string } {
   if (ball.is_wicket) {
     return {
       label: 'W',
-      style: 'bg-rose-500 text-white border-rose-400',
+      style: 'bg-[var(--accent-wicket)] text-white border-[var(--accent-wicket)]',
     };
   }
   if (ball.extra_type === 'WD') {
     return {
       label: `${ball.runs_extras}WD`,
-      style: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+      style: 'bg-[var(--accent-floodlight)]/15 text-[var(--accent-floodlight)] border-[var(--accent-floodlight)]/40',
     };
   }
   if (ball.extra_type === 'NB') {
     return {
       label: `${ball.runs_batter + ball.runs_extras}NB`,
-      style: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+      style: 'bg-[var(--accent-floodlight)]/15 text-[var(--accent-floodlight)] border-[var(--accent-floodlight)]/40',
     };
   }
   if (ball.extra_type === 'B' || ball.extra_type === 'LB') {
     return {
       label: `${ball.runs_extras}${ball.extra_type}`,
-      style: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+      style: 'bg-[var(--accent-pitch)]/15 text-[var(--accent-pitch)] border-[var(--accent-pitch)]/40',
     };
   }
   if (ball.runs_batter === 6) {
     return {
       label: '6',
-      style: 'bg-emerald-500 text-slate-950 border-emerald-400',
+      style: 'bg-[var(--accent-floodlight)] text-slate-950 border-[var(--accent-floodlight)]',
     };
   }
   if (ball.runs_batter === 4) {
     return {
       label: '4',
-      style: 'bg-emerald-500/25 text-emerald-300 border-emerald-500/50',
+      style: 'bg-[var(--accent-floodlight)]/20 text-[var(--accent-floodlight)] border-[var(--accent-floodlight)]/50',
     };
   }
   return {
     label: String(ball.runs_batter),
-    style: 'bg-slate-800 text-slate-200 border-slate-700',
+    style: 'bg-[var(--bg-inset)] text-[var(--text-primary)] border-[var(--border-stadium)]',
   };
 }
 
@@ -65,13 +65,13 @@ export function BallFeed({
   return (
     <section
       aria-label="Ball by ball commentary"
-      className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
+      className="rounded-2xl border border-[var(--border-stadium)] bg-[var(--bg-card)] p-4"
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+        <h3 className="font-display text-base font-bold uppercase tracking-wider text-[var(--text-primary)]">
           Ball-by-Ball Feed
         </h3>
-        <span className="text-xs text-slate-400 tabular-nums">
+        <span className="text-xs text-[var(--text-muted)] tabular-nums">
           {cycleBalls.length} deliveries
         </span>
       </div>
@@ -81,7 +81,7 @@ export function BallFeed({
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-14 animate-pulse rounded-xl bg-slate-800/70"
+              className="h-14 animate-pulse rounded-xl bg-[var(--bg-inset)]"
             />
           ))}
         </div>
@@ -90,13 +90,13 @@ export function BallFeed({
       {!loading && error && (
         <div
           role="alert"
-          className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-center"
+          className="mt-4 rounded-xl border border-[var(--accent-floodlight)]/35 bg-[var(--accent-floodlight)]/10 p-4 text-center"
         >
-          <p className="text-sm text-rose-200">{error}</p>
+          <p className="text-sm text-[var(--accent-floodlight)]">{error}</p>
           <button
             type="button"
             onClick={onRetry}
-            className="mt-2 rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-400"
+            className="mt-2 min-h-[44px] rounded-lg bg-[var(--accent-floodlight)] px-4 py-2 text-xs font-semibold text-slate-950 hover:opacity-90"
           >
             Retry
           </button>
@@ -104,7 +104,7 @@ export function BallFeed({
       )}
 
       {!loading && !error && cycleBalls.length === 0 && (
-        <p className="mt-6 py-6 text-center text-sm text-slate-400">
+        <p className="mt-6 py-6 text-center text-sm text-[var(--text-muted)]">
           Waiting for the first delivery of this cycle...
         </p>
       )}
@@ -116,10 +116,10 @@ export function BallFeed({
             return (
               <li
                 key={ball.seq}
-                className="flex items-start gap-3 rounded-xl border border-slate-800/80 bg-slate-950/70 p-3"
+                className="flex items-start gap-3 rounded-xl border border-[var(--border-stadium)] bg-[var(--bg-inset)] p-3"
               >
                 <div className="flex flex-col items-center gap-1 shrink-0">
-                  <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                  <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
                     {ball.over_number - 1}.{ball.ball_in_over}
                   </span>
                   <span
@@ -130,15 +130,15 @@ export function BallFeed({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
-                    <span className="font-medium text-slate-200 truncate">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+                    <span className="font-medium text-[var(--text-primary)] truncate">
                       {ball.bowler} to {ball.batter}
                     </span>
-                    <span className="shrink-0 font-mono text-[11px] text-slate-500">
+                    <span className="shrink-0 font-mono text-xs text-[var(--text-muted)]">
                       #{ball.seq}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm text-slate-300">
+                  <p className="mt-1 text-sm text-[var(--text-primary)]">
                     {ball.commentary ?? 'Delivery recorded...'}
                   </p>
                 </div>
