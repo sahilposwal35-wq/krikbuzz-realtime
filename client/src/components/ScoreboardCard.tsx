@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { BallRecord, MatchScoreboard, WsConnectionStatus } from '../types.ts';
 
 interface ScoreboardCardProps {
@@ -89,14 +90,18 @@ export function ScoreboardCard({
   const firstInn = scoreboard.innings.find((i) => i.innings === 1);
   const badge = STATUS_META[wsStatus];
 
-  const overBalls = balls
-    .filter(
-      (b) =>
-        b.cycle === scoreboard.cycle &&
-        b.innings === scoreboard.currentInnings &&
-        b.over_number === scoreboard.currentOver,
-    )
-    .sort((a, b) => a.seq - b.seq);
+  const overBalls = useMemo(
+    () =>
+      balls
+        .filter(
+          (b) =>
+            b.cycle === scoreboard.cycle &&
+            b.innings === scoreboard.currentInnings &&
+            b.over_number === scoreboard.currentOver,
+        )
+        .sort((a, b) => a.seq - b.seq),
+    [balls, scoreboard.cycle, scoreboard.currentInnings, scoreboard.currentOver],
+  );
   const legalInOver = overBalls.filter((b) => b.is_legal).length;
   const remainingSlots = Math.max(0, 6 - legalInOver);
 

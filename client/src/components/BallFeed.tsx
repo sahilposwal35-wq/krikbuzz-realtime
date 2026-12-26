@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { BallRecord } from '../types.ts';
 
 interface BallFeedProps {
@@ -58,9 +59,13 @@ export function BallFeed({
   error,
   onRetry,
 }: BallFeedProps) {
-  const cycleBalls = balls
-    .filter((b) => b.cycle === cycle)
-    .sort((a, b) => b.seq - a.seq);
+  const cycleBalls = useMemo(
+    () =>
+      balls
+        .filter((b) => b.cycle === cycle)
+        .sort((a, b) => b.seq - a.seq),
+    [balls, cycle],
+  );
 
   return (
     <section

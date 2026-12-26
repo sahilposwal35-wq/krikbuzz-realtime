@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type {
   BallRecord,
   LeaderboardEntry,
@@ -33,12 +33,16 @@ export function PredictionsPanel({
   } | null>(null);
   const [submittedKey, setSubmittedKey] = useState<string | null>(null);
 
-  const innBalls = balls.filter(
-    (b) => b.cycle === scoreboard.cycle && b.innings === scoreboard.currentInnings,
-  );
-  const maxStartedOver = innBalls.reduce(
-    (max, b) => Math.max(max, b.over_number),
-    0,
+  const maxStartedOver = useMemo(
+    () =>
+      balls
+        .filter(
+          (b) =>
+            b.cycle === scoreboard.cycle &&
+            b.innings === scoreboard.currentInnings,
+        )
+        .reduce((max, b) => Math.max(max, b.over_number), 0),
+    [balls, scoreboard.cycle, scoreboard.currentInnings],
   );
   const nextOver = maxStartedOver + 1;
   const isNextLoop =
