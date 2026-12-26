@@ -277,14 +277,14 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div className="min-h-screen text-[var(--text-primary)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-stadium)] bg-[var(--bg-stadium)]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-sm font-black text-slate-950">
+            <span className="font-display inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-pitch)] text-base font-extrabold text-slate-950">
               KB
             </span>
-            <h1 className="text-base sm:text-lg font-bold tracking-tight text-white">
+            <h1 className="font-display text-xl sm:text-2xl font-bold tracking-wide text-[var(--text-primary)]">
               Krikbuzz Live
             </h1>
           </div>
@@ -298,11 +298,11 @@ export default function App() {
                 title="Toggle wicket push notifications"
                 className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                   alertsEnabled
-                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                    : 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                    ? 'border-[var(--accent-floodlight)]/50 bg-[var(--accent-floodlight)]/15 text-[var(--accent-floodlight)]'
+                    : 'border-[var(--border-stadium)] text-[var(--text-muted)] hover:bg-[var(--bg-card)]'
                 }`}
               >
-                {alertsEnabled ? '🔔 Wickets On' : '🔕 Alerts'}
+                {alertsEnabled ? 'Wickets On' : 'Alerts'}
               </button>
             )}
 
@@ -311,7 +311,7 @@ export default function App() {
                 type="button"
                 onClick={handleSimulateBall}
                 disabled={simulating}
-                className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 disabled:opacity-50"
+                className="rounded-lg border border-[var(--accent-floodlight)]/40 bg-[var(--accent-floodlight)]/15 px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-floodlight)] hover:opacity-90 disabled:opacity-50"
               >
                 {simulating ? 'Ticking...' : '+1 Ball'}
               </button>
@@ -319,13 +319,13 @@ export default function App() {
 
             {user ? (
               <div className="flex items-center gap-2">
-                <span className="hidden sm:inline text-xs text-slate-300">
+                <span className="hidden sm:inline text-xs text-[var(--text-muted)]">
                   {user.name}
                 </span>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+                  className="rounded-lg border border-[var(--border-stadium)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-card)]"
                 >
                   Sign Out
                 </button>
@@ -334,7 +334,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
-                className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+                className="rounded-lg bg-[var(--accent-pitch)] px-3 py-1.5 text-xs font-semibold text-slate-950 hover:opacity-90"
               >
                 Sign In
               </button>
@@ -344,13 +344,12 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-4 px-4 py-4 sm:py-6">
-        <ScoreboardCard scoreboard={scoreboard} wsStatus={wsStatus} />
+        <ScoreboardCard scoreboard={scoreboard} wsStatus={wsStatus} balls={balls} />
 
-        {/* Mobile tab bar */}
         <div
           role="tablist"
           aria-label="Match sections"
-          className="grid grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1 lg:hidden"
+          className="grid grid-cols-4 gap-1 rounded-xl border border-[var(--border-stadium)] bg-[var(--bg-card)] p-1 lg:hidden"
         >
           {tabs.map((tab) => (
             <button
@@ -361,8 +360,8 @@ export default function App() {
               onClick={() => setActiveTab(tab.id)}
               className={`rounded-lg py-2 text-xs font-semibold transition ${
                 activeTab === tab.id
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[var(--accent-pitch)] text-slate-950'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {tab.label}

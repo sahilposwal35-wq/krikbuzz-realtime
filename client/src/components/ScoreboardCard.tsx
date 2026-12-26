@@ -1,54 +1,137 @@
-import type { MatchScoreboard, WsConnectionStatus } from '../types.ts';
+import type { BallRecord, MatchScoreboard, WsConnectionStatus } from '../types.ts';
 
 interface ScoreboardCardProps {
   scoreboard: MatchScoreboard;
   wsStatus: WsConnectionStatus;
+  balls: BallRecord[];
 }
 
-const STATUS_STYLES: Record<WsConnectionStatus, { label: string; dot: string }> = {
-  live: { label: 'LIVE', dot: 'bg-emerald-400 animate-pulse' },
-  connecting: { label: 'CONNECTING', dot: 'bg-amber-400' },
-  reconnecting: { label: 'RECONNECTING', dot: 'bg-amber-400 animate-pulse' },
-  offline: { label: 'OFFLINE', dot: 'bg-rose-400' },
+function getCircleMeta(ball: BallRecord): {
+  label: string;
+  title: string;
+  classes: string;
+  isEvent: boolean;
+} {
+  if (ball.is_wicket) {
+    return {
+      label: 'W',
+      title: `Wicket (${ball.wicket_type || 'out'})`,
+      classes: 'border-[var(--accent-wicket)] bg-[var(--accent-wicket)] text-white',
+      isEvent: true,
+    };
+  }
+  if (ball.extra_type === 'WD' || ball.extra_type === 'NB') {
+    return {
+      label: ball.extra_type,
+      title: `${ball.extra_type} (${ball.runs_batter + ball.runs_extras} runs)`,
+      classes:
+        'border-[var(--accent-floodlight)]/50 bg-[var(--accent-floodlight)]/15 text-[var(--accent-floodlight)]',
+      isEvent: false,
+    };
+  }
+  if (ball.extra_type === 'B' || ball.extra_type === 'LB') {
+    return {
+      label: `${ball.runs_extras}${ball.extra_type}`,
+      title: `${ball.runs_extras} ${ball.extra_type}`,
+      classes:
+        'border-[var(--accent-pitch)]/50 bg-[var(--accent-pitch)]/15 text-[var(--accent-pitch)]',
+      isEvent: false,
+    };
+  }
+  if (ball.runs_batter === 6) {
+    return {
+      label: '6',
+      title: 'Six',
+      classes: 'border-[var(--accent-floodlight)] bg-[var(--accent-floodlight)] text-slate-950',
+      isEvent: true,
+    };
+  }
+  if (ball.runs_batter === 4) {
+    return {
+      label: '4',
+      title: 'Four',
+      classes:
+        'border-[var(--accent-floodlight)] bg-[var(--accent-floodlight)]/20 text-[var(--accent-floodlight)]',
+      isEvent: true,
+    };
+  }
+  if (ball.runs_batter === 0) {
+    return {
+      label: '.',
+      title: 'Dot ball',
+      classes: 'border-[var(--border-stadium)] bg-[var(--bg-inset)] text-[var(--text-muted)]',
+      isEvent: false,
+    };
+  }
+  return {
+    label: String(ball.runs_batter),
+    title: `${ball.runs_batter} run${ball.runs_batter === 1 ? '' : 's'}`,
+    classes: 'border-[var(--border-stadium)] bg-[var(--bg-inset)] text-[var(--text-primary)]',
+    isEvent: false,
+  };
+}
+
+const STATUS_META: Record<WsConnectionStatus, { label: string; dotColor: string }> = {
+  live: { label: 'LIVE', dotColor: 'var(--accent-pitch)' },
+  connecting: { label: 'CONNECTING', dotColor: 'var(--accent-floodlight)' },
+  reconnecting: { label: 'RECONNECTING', dotColor: 'var(--accent-floodlight)' },
+  offline: { label: 'OFFLINE', dotColor: 'var(--text-muted)' },
 };
 
-export function ScoreboardCard({ scoreboard, wsStatus }: ScoreboardCardProps) {
+export function ScoreboardCard({
+  scoreboard,
+  wsStatus,
+  balls,
+}: ScoreboardCardProps) {
   const activeInn =
     scoreboard.innings.find((i) => i.innings === scoreboard.currentInnings) ??
     scoreboard.innings[0];
   const firstInn = scoreboard.innings.find((i) => i.innings === 1);
-  const badge = STATUS_STYLES[wsStatus];
+  const badge = STATUS_META[wsStatus];
+
+  const overBalls = balls
+    .filter(
+      (b) =>
+        b.cycle === scoreboard.cycle &&
+        b.innings === scoreboard.currentInnings &&
+        b.over_number === scoreboard.currentOver,
+    )
+    .sort((a, b) => a.seq - b.seq);
+  const legalInOver = overBalls.filter((b) => b.is_legal).length;
+  const remainingSlots = Math.max(0, 6 - legalInOver);
 
   const runsNeeded =
     scoreboard.target !== null
       ? Math.max(0, scoreboard.target - activeInn.runs)
       : null;
-  const ballsRemaining =
-    scoreboard.oversLimit * 6 - activeInn.legalBalls;
+  const ballsRemaining = scoreboard.oversLimit * 6 - activeInn.legalBalls;
 
   return (
     <section
       aria-label="Live match scoreboard"
-      className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-950 p-4 sm:p-5 shadow-xl"
+      className="rounded-2xl border border-[var(--border-stadium)] bg-gradient-to-br from-[var(--bg-pitch)] via-[var(--bg-card)] to-[var(--bg-stadium)] p-4 sm:p-6 shadow-2xl"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-xs font-semibold text-slate-200">
-            <span className={`h-2 w-2 rounded-full ${badge.dot}`} />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-stadium)] bg-[var(--bg-inset)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-primary)]">
+            <span
+              className={`h-2 w-2 rounded-full ${wsStatus === 'live' ? 'animate-pulse' : ''}`}
+              style={{ backgroundColor: badge.dotColor }}
+            />
             {badge.label}
           </span>
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-[var(--text-muted)]">
             Cycle #{scoreboard.cycle} · T{scoreboard.oversLimit}
           </span>
         </div>
 
         <div className="flex items-center gap-2">
           {scoreboard.freeHit && (
-            <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-300 border border-amber-500/40">
+            <span className="rounded-full border border-[var(--accent-floodlight)]/40 bg-[var(--accent-floodlight)]/15 px-2.5 py-0.5 text-xs font-bold text-[var(--accent-floodlight)]">
               FREE HIT
             </span>
           )}
-          <span className="text-xs font-medium text-slate-400">
+          <span className="text-xs font-medium text-[var(--text-muted)]">
             Innings {scoreboard.currentInnings} of 2
           </span>
         </div>
@@ -56,67 +139,100 @@ export function ScoreboardCard({ scoreboard, wsStatus }: ScoreboardCardProps) {
 
       <div className="mt-4 flex items-baseline justify-between gap-4">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-white">
+          <h2 className="font-display text-xl sm:text-2xl font-bold tracking-wide text-[var(--text-primary)]">
             {activeInn.battingTeam}{' '}
-            <span className="text-slate-400 font-normal">vs</span>{' '}
+            <span className="font-normal text-[var(--text-muted)]">vs</span>{' '}
             {activeInn.bowlingTeam}
           </h2>
           {scoreboard.currentInnings === 2 && firstInn && (
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
               {firstInn.battingTeam}: {firstInn.runs}/{firstInn.wickets} ({firstInn.overs} ov)
             </p>
           )}
         </div>
 
         <div className="text-right tabular-nums" aria-live="polite">
-          <div className="text-3xl sm:text-4xl font-extrabold tracking-tight text-emerald-400">
+          <div className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-[var(--accent-floodlight)]">
             {activeInn.runs}/{activeInn.wickets}
           </div>
-          <div className="text-xs sm:text-sm text-slate-300">
+          <div className="text-xs sm:text-sm text-[var(--text-primary)]">
             {activeInn.overs} ov · CRR {activeInn.runRate.toFixed(2)}
           </div>
         </div>
       </div>
 
       {runsNeeded !== null && scoreboard.status === 'live' && (
-        <div className="mt-3 rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 text-xs text-emerald-300">
+        <div className="mt-3 rounded-lg border border-[var(--accent-pitch)]/30 bg-[var(--accent-pitch)]/10 px-3 py-1.5 text-xs text-[var(--text-primary)]">
           Target {scoreboard.target} · Need{' '}
-          <span className="font-semibold">{runsNeeded}</span> runs from{' '}
-          <span className="font-semibold">{Math.max(0, ballsRemaining)}</span>{' '}
-          balls
+          <span className="font-semibold text-[var(--accent-floodlight)]">{runsNeeded}</span> runs
+          from <span className="font-semibold">{Math.max(0, ballsRemaining)}</span> balls
         </div>
       )}
 
       {scoreboard.status === 'completed' && (
-        <div className="mt-3 rounded-lg bg-indigo-500/15 border border-indigo-500/30 px-3 py-1.5 text-xs font-medium text-indigo-200">
-          Match completed — next demo cycle starting shortly
+        <div className="mt-3 rounded-lg border border-[var(--accent-floodlight)]/35 bg-[var(--accent-floodlight)]/10 px-3 py-1.5 text-xs font-medium text-[var(--accent-floodlight)]">
+          Match complete. Next innings cycle starting shortly.
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-800/80 pt-3 text-xs">
-        <div className="rounded-lg bg-slate-900/80 p-2">
-          <div className="text-[11px] uppercase tracking-wider text-slate-400">
+      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[var(--border-stadium)] pt-3 text-xs">
+        <div className="rounded-lg bg-[var(--bg-inset)] p-2.5">
+          <div className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
             Striker
           </div>
-          <div className="mt-0.5 font-semibold text-white truncate">
+          <div className="mt-0.5 font-semibold text-[var(--text-primary)] truncate">
             {scoreboard.striker} *
           </div>
         </div>
-        <div className="rounded-lg bg-slate-900/80 p-2">
-          <div className="text-[11px] uppercase tracking-wider text-slate-400">
+        <div className="rounded-lg bg-[var(--bg-inset)] p-2.5">
+          <div className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
             Non-Striker
           </div>
-          <div className="mt-0.5 font-medium text-slate-200 truncate">
+          <div className="mt-0.5 font-medium text-[var(--text-primary)] truncate">
             {scoreboard.nonStriker}
           </div>
         </div>
-        <div className="rounded-lg bg-slate-900/80 p-2">
-          <div className="text-[11px] uppercase tracking-wider text-slate-400">
+        <div className="rounded-lg bg-[var(--bg-inset)] p-2.5">
+          <div className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
             Bowler
           </div>
-          <div className="mt-0.5 font-medium text-slate-200 truncate">
+          <div className="mt-0.5 font-medium text-[var(--text-primary)] truncate">
             {scoreboard.bowler}
           </div>
+        </div>
+      </div>
+
+      <div
+        className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border-stadium)] pt-3"
+        aria-label={`Over ${scoreboard.currentOver} deliveries`}
+      >
+        <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          Over {scoreboard.currentOver}
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {overBalls.map((ball) => {
+            const meta = getCircleMeta(ball);
+            const highlight = meta.isEvent && ball.seq === scoreboard.lastSeq;
+            return (
+              <span
+                key={ball.seq}
+                title={meta.title}
+                aria-label={meta.title}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold tabular-nums ${meta.classes} ${
+                  highlight ? 'ball-highlight' : ''
+                }`}
+              >
+                {meta.label}
+              </span>
+            );
+          })}
+          {Array.from({ length: remainingSlots }).map((_, idx) => (
+            <span
+              key={`empty-${idx}`}
+              aria-hidden="true"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-[var(--border-stadium)] text-xs text-[var(--text-muted)]"
+            />
+          ))}
         </div>
       </div>
     </section>

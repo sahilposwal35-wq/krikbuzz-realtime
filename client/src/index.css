@@ -1,1 +1,49 @@
 @import "tailwindcss";
+
+:root {
+  --bg-stadium: #07101f;
+  --bg-pitch: #0a221d;
+  --bg-card: #0d192b;
+  --bg-inset: #081220;
+  --border-stadium: #1d314a;
+  --text-primary: #f1f5f9;
+  --text-muted: #94a3b8;
+  --accent-pitch: #10b981;
+  --accent-floodlight: #facc15;
+  --accent-wicket: #ef4444;
+  --font-display: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  background: radial-gradient(circle at top center, var(--bg-pitch) 0%, var(--bg-stadium) 55%);
+  color: var(--text-primary);
+  min-height: 100vh;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+@keyframes ball-pop {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55);
+  }
+  45% {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 8px rgba(250, 204, 21, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ball-highlight {
+    animation: ball-pop 750ms ease-out 1;
+  }
+}
