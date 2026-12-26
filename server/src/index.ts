@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import { pool } from './db.js';
+import { getJwtSecret } from './middleware/auth.js';
 import { runMigrations } from './migrate.js';
 import { aiRouter } from './routes/ai.js';
 import { authRouter } from './routes/auth.js';
@@ -21,6 +22,13 @@ export const app = express();
 app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json());
+app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (err instanceof SyntaxError && 'body' in err) {
+    res.status(400).json({ error: 'Invalid JSON payload' });
+    return;
+  }
+  next(err);
+});
 
 app.get('/api/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });
@@ -54,6 +62,7 @@ if (fs.existsSync(clientDistDir)) {
 const port = Number(process.env.PORT) || 3000;
 
 if (process.env.NODE_ENV !== 'test') {
+  getJwtSecret();
   const server = http.createServer(app);
 
   runMigrations()

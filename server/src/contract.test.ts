@@ -195,4 +195,16 @@ describe('Krikbuzz Live API contract', () => {
       String(refused.body.answer).includes('not available in the match data'),
     );
   });
+
+  it('malformed JSON returns a JSON 400 error', async () => {
+    const res = await fetch(`${BASE}/api/matches/demo/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{bad json',
+    });
+    assert.equal(res.status, 400);
+    assert.ok((res.headers.get('content-type') || '').includes('application/json'));
+    const body = (await res.json()) as { error?: string };
+    assert.equal(typeof body.error, 'string');
+  });
 });
