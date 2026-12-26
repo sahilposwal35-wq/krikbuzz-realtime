@@ -15,13 +15,13 @@ It pairs an advisory-locked 3-second looping `demo` match simulator with transac
 - **Single-Origin Serving:** In production, Express serves `/api/*`, `/ws`, and the built `client/dist` static bundle from one origin.
 - **AI Stack:** Gemini primary (`gemini-3.5-flash-lite`) + Groq fallback (`openai/gpt-oss-20b`), 10-minute cooldown on quota errors, and deterministic local fallbacks.
 
-## Local Setup
+## Local Setup & Environment
 
 1. Start PostgreSQL:
    ```bash
    docker compose up -d
    ```
-2. Configure `server/.env` (copy from `server/.env.example`):
+2. Configure `server/.env` from [server/.env.example](server/.env.example):
    ```bash
    cp server/.env.example server/.env
    ```
@@ -32,6 +32,23 @@ It pairs an advisory-locked 3-second looping `demo` match simulator with transac
    npm start
    ```
    Open `http://localhost:3000`.
+
+## Test Logins
+
+- **Fan account:** Sign up via UI or `POST /api/auth/signup` (public signup always assigns `role: "fan"`).
+- **Admin account (seeded on startup):** `admin@krikbuzz.live` with the password configured in `ADMIN_PASSWORD` (`admin-secret-password` in `server/.env.example` for local dev).
+
+## Feature Status & AI Usage Log
+
+- **M1 Auth & RBAC (`bcrypt` cost 10, HS256 JWT, `fan`/`admin`):** Implemented & verified.
+- **M2 Live Feed & 3s Looping `demo` Simulator (advisory-locked):** Implemented & verified.
+- **M3 Native `/ws` Hub & `REPLAYING -> LIVE` Replay:** Implemented & verified (50 clients < 1s, 0 gaps/duplicates).
+- **M4 Predictions (`0-5`, `6-10`, `11+`), Locking & Leaderboard:** Implemented & verified (supports next-loop Over 1).
+- **M5 Fan Chat (`429` 5/10s rate limit, `422` English/Hinglish + LLM moderation):** Implemented & verified.
+- **M6 Non-Blocking AI Commentary & Grounded `Ask`:** Implemented & verified (hash cache, number guardrails, 10m quota cooldown).
+- **M7 Mobile-First Night-Stadium UI & Accessibility:** Implemented & built cleanly.
+- **G1 Redis Pub/Sub, G2 Innings Summary, Bonus (Offline PWA, Voice Ask, Wicket Alerts):** Implemented in code; G1/PWA/Voice/Alerts require live HTTPS/multi-instance verification.
+- **AI Usage Log:** See [AI_LOG.md](AI_LOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Running Tests
 
@@ -66,3 +83,17 @@ Verified locally:
 | `POST /api/matches/:id/chat` | Bearer | `{ text }` -> `201`, `429` (5/10s), `422` (moderated) |
 | `POST /api/matches/:id/ask` | Public | `{ question }` -> `{ answer }` (SQL-grounded + refusal), `429` rate limit |
 | `POST /api/matches/:id/simulate` | Admin | `{ balls? }` -> `200`, `401`, `403` |
+
+## Screenshots
+
+### Live Scoreboard & Ball-by-Ball Feed
+![Live Scoreboard and Ball-by-Ball Feed](screenshots/scoreboard-and-feed.png)
+
+### Predictions & Fan Chat
+![Predictions and Fan Chat](screenshots/predictions-and-chat.png)
+
+### Ask the Match (Grounded Q&A)
+![Ask the Match](screenshots/ask-the-match.png)
+
+### Sign In / Sign Up Modal
+![Auth Modal](screenshots/auth-modal.png)
