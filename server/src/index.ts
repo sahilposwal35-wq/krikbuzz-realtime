@@ -59,6 +59,10 @@ if (process.env.NODE_ENV !== 'test') {
     .then(() => attachWebSocketHub(server))
     .then(() => startDemoSimulator(3000))
     .then(() => {
+      // Retry so a new instance takes over after a redeploy releases the lock
+      setInterval(() => {
+        startDemoSimulator(3000).catch((err) => console.error('Simulator retry:', err));
+      }, 5000);
       server.listen(port, () => {
         console.log(`Krikbuzz Live server listening on port ${port}`);
       });
