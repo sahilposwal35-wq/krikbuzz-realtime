@@ -50,12 +50,6 @@ predictionsRouter.post(
       }
 
       const match = matchRes.rows[0];
-      if (match.status !== 'live') {
-        await client.query('ROLLBACK');
-        res.status(409).json({ error: 'Match is not currently live' });
-        return;
-      }
-
       const startedRes = await client.query<{ max_over: number | null }>(
         `SELECT MAX(over_number)::int AS max_over
          FROM balls
@@ -63,16 +57,24 @@ predictionsRouter.post(
         [matchId, match.cycle, match.current_innings],
       );
       const maxStartedOver = startedRes.rows[0]?.max_over ?? 0;
-      const nextUnstartedOver = maxStartedOver + 1;
+
+      // When the final over of innings 2 is underway or the match just finished, open Over 1 of the next cycle
+      const isNextLoop =
+        match.status === 'completed' ||
+        (match.current_innings === 2 && maxStartedOver >= match.overs_limit);
+
+      const targetCycle = isNextLoop ? match.cycle + 1 : match.cycle;
+      const targetInnings = isNextLoop ? 1 : match.current_innings;
+      const targetOver = isNextLoop ? 1 : maxStartedOver + 1;
 
       if (
-        innings !== match.current_innings ||
-        over !== nextUnstartedOver ||
+        innings !== targetInnings ||
+        over !== targetOver ||
         over > match.overs_limit
       ) {
         await client.query('ROLLBACK');
         res.status(409).json({
-          error: `Predictions are only open for innings ${match.current_innings}, over ${nextUnstartedOver}`,
+          error: `Predictions are only open for innings ${targetInnings}, over ${targetOver}`,
         });
         return;
       }
@@ -81,7 +83,7 @@ predictionsRouter.post(
         `INSERT INTO predictions (match_id, user_id, cycle, innings, over_number, bucket)
          VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING *`,
-        [matchId, req.user!.id, match.cycle, innings, over, bucket],
+        [matchId, req.user!.id, targetCycle, innings, over, bucket],
       );
 
       await client.query('COMMIT');

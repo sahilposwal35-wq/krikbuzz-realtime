@@ -41,9 +41,15 @@ export function PredictionsPanel({
     0,
   );
   const nextOver = maxStartedOver + 1;
-  const isWindowOpen =
-    scoreboard.status === 'live' && nextOver <= scoreboard.oversLimit;
-  const currentKey = `${scoreboard.cycle}-${scoreboard.currentInnings}-${nextOver}`;
+  const isNextLoop =
+    scoreboard.status === 'completed' ||
+    (scoreboard.currentInnings === 2 && nextOver > scoreboard.oversLimit);
+
+  const targetCycle = isNextLoop ? scoreboard.cycle + 1 : scoreboard.cycle;
+  const targetInnings = isNextLoop ? 1 : scoreboard.currentInnings;
+  const targetOver = isNextLoop ? 1 : nextOver;
+  const isWindowOpen = targetOver <= scoreboard.oversLimit;
+  const currentKey = `${targetCycle}-${targetInnings}-${targetOver}`;
   const alreadySubmitted = submittedKey === currentKey;
 
   const submitPrediction = async (bucket: Bucket) => {
@@ -63,8 +69,8 @@ export function PredictionsPanel({
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          innings: scoreboard.currentInnings,
-          over: nextOver,
+          innings: targetInnings,
+          over: targetOver,
           bucket,
         }),
       });
@@ -81,7 +87,7 @@ export function PredictionsPanel({
       setSubmittedKey(currentKey);
       setFeedback({
         type: 'ok',
-        text: `Locked "${bucket}" for Innings ${scoreboard.currentInnings}, Over ${nextOver}.`,
+        text: `Locked "${bucket}" for ${isNextLoop ? 'Next Loop · ' : ''}Innings ${targetInnings}, Over ${targetOver}.`,
       });
     } catch {
       setFeedback({ type: 'err', text: 'Network error submitting prediction.' });
@@ -102,7 +108,7 @@ export function PredictionsPanel({
           </h3>
           {isWindowOpen ? (
             <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-              Inn {scoreboard.currentInnings} · Over {nextOver} Open
+              {isNextLoop ? 'Next Loop · ' : ''}Inn {targetInnings} · Over {targetOver} Open
             </span>
           ) : (
             <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs text-slate-400">

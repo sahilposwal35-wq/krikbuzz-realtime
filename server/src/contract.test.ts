@@ -132,18 +132,24 @@ describe('Krikbuzz Live API contract', () => {
       .reduce((m, b) => Math.max(m, b.over_number), 0);
 
     const nextOver = maxOver + 1;
-    if (nextOver <= demo.scoreboard.oversLimit) {
+    const isNextLoop =
+      (demo.scoreboard as { status?: string }).status === 'completed' ||
+      (inn === 2 && nextOver > demo.scoreboard.oversLimit);
+    const targetInn = isNextLoop ? 1 : inn;
+    const targetOver = isNextLoop ? 1 : nextOver;
+
+    if (targetOver <= demo.scoreboard.oversLimit) {
       const pred = await jsonReq('/api/matches/demo/predictions', {
         method: 'POST',
         headers: { Authorization: `Bearer ${fanToken}` },
-        body: JSON.stringify({ innings: inn, over: nextOver, bucket: '6-10' }),
+        body: JSON.stringify({ innings: targetInn, over: targetOver, bucket: '6-10' }),
       });
       assert.equal(pred.status, 201);
 
       const dup = await jsonReq('/api/matches/demo/predictions', {
         method: 'POST',
         headers: { Authorization: `Bearer ${fanToken}` },
-        body: JSON.stringify({ innings: inn, over: nextOver, bucket: '0-5' }),
+        body: JSON.stringify({ innings: targetInn, over: targetOver, bucket: '0-5' }),
       });
       assert.equal(dup.status, 409);
     }
