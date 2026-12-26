@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-**Live URL:** `https://<your-render-service>.onrender.com` *(deploy via `render.yaml` and replace with your live Render URL)*
+**Live URL:** https://krikbuzz-live-p2k0.onrender.com
 
 ## 3-Line Description
 
