@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildInningsHighlights,
   buildTemplateCommentary,
   hasOnlyAllowedNumbers,
 } from './commentary.js';
@@ -88,6 +89,56 @@ describe('AI commentary guardrails and Ask intent rules', () => {
       assert.equal(first, null);
       assert.equal(second, null);
       assert.equal(calls, 1);
+    } finally {
+      globalThis.fetch = origFetch;
+      if (origKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = origKey;
+      if (origGroq !== undefined) process.env.GROQ_API_KEY = origGroq;
+      resetLlmCooldowns();
+    }
+  });
+
+  it('rejects innings summary LLM output with unknown numbers and falls back to template', async () => {
+    const origFetch = globalThis.fetch;
+    const origKey = process.env.GEMINI_API_KEY;
+    const origGroq = process.env.GROQ_API_KEY;
+
+    resetLlmCooldowns();
+    process.env.GEMINI_API_KEY = 'secret-test-key';
+    delete process.env.GROQ_API_KEY;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify([
+                      'India posted 68/5 in 5.0 overs.',
+                      'Sharma hit 32 at a 215 strike rate.',
+                      'Cummins took 1/10.',
+                    ]),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      )) as typeof fetch;
+
+    try {
+      const highlights = await buildInningsHighlights({
+        innings: 1,
+        battingTeam: 'India',
+        totals: { runs: 68, wickets: 5, legal_balls: 30, extras: 8 },
+        topBatter: { batter: 'R. Sharma', runs: 32, balls: 15 },
+        topBowler: { bowler: 'P. Cummins', wickets: 1, runs_conceded: 10 },
+      });
+      assert.equal(highlights.length, 3);
+      assert.ok(highlights[0].includes('68/5'));
+      assert.ok(!highlights.some((h) => h.includes('215')));
     } finally {
       globalThis.fetch = origFetch;
       if (origKey === undefined) delete process.env.GEMINI_API_KEY;

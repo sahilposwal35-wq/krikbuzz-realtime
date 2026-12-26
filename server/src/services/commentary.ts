@@ -144,6 +144,92 @@ export function scheduleBallCommentary(matchId: string, ball: BallRecord): void 
   })();
 }
 
+export interface InningsSummaryFacts {
+  innings: number;
+  battingTeam: string;
+  totals: { runs: number; wickets: number; legal_balls: number; extras: number };
+  topBatter?: { batter: string; runs: number; balls: number };
+  topBowler?: { bowler: string; wickets: number; runs_conceded: number };
+}
+
+export async function buildInningsHighlights(
+  facts: InningsSummaryFacts,
+): Promise<string[]> {
+  const { innings, battingTeam, totals, topBatter, topBowler } = facts;
+  const overs = formatOvers(totals.legal_balls);
+  const template: string[] = [
+    `${battingTeam} finished Innings ${innings} on ${totals.runs}/${totals.wickets} in ${overs} overs (${totals.extras} extras).`,
+    topBatter
+      ? `Top batter: ${topBatter.batter} with ${topBatter.runs} runs off ${topBatter.balls} balls.`
+      : `No batter statistics recorded in Innings ${innings}.`,
+    topBowler
+      ? `Top bowler: ${topBowler.bowler} with ${topBowler.wickets}/${topBowler.runs_conceded}.`
+      : `No bowler statistics recorded in Innings ${innings}.`,
+  ];
+
+  const hasLlm =
+    Boolean(process.env.GEMINI_API_KEY?.trim()) ||
+    Boolean(process.env.GROQ_API_KEY?.trim());
+  if (!hasLlm) return template;
+
+  const allowed = new Set<number>([
+    innings,
+    totals.runs,
+    totals.wickets,
+    Math.floor(totals.legal_balls / 6),
+    totals.legal_balls % 6,
+    totals.extras,
+  ]);
+  if (topBatter) {
+    allowed.add(topBatter.runs);
+    allowed.add(topBatter.balls);
+  }
+  if (topBowler) {
+    allowed.add(topBowler.wickets);
+    allowed.add(topBowler.runs_conceded);
+  }
+
+  const raw = await generateText({
+    systemPrompt:
+      'Return ONLY a JSON array of 3 concise cricket innings highlight strings using ONLY the facts and numbers provided. Do not invent any new numbers.',
+    userPrompt: JSON.stringify({
+      innings,
+      battingTeam,
+      runs: totals.runs,
+      wickets: totals.wickets,
+      overs,
+      extras: totals.extras,
+      topBatter,
+      topBowler,
+    }),
+    timeoutMs: 3000,
+    temperature: 0.3,
+  });
+
+  if (!raw) return template;
+
+  try {
+    const cleaned = raw.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
+    const parsed = JSON.parse(cleaned) as unknown;
+    if (
+      Array.isArray(parsed) &&
+      parsed.length === 3 &&
+      parsed.every(
+        (line) =>
+          typeof line === 'string' &&
+          line.trim().length > 0 &&
+          hasOnlyAllowedNumbers(line, allowed),
+      )
+    ) {
+      return parsed.map((line: string) => line.trim());
+    }
+  } catch {
+    // Fall back to deterministic template if LLM output is not valid JSON
+  }
+
+  return template;
+}
+
 export function scheduleInningsSummary(
   matchId: string,
   cycle: number,
@@ -202,24 +288,13 @@ export function scheduleInningsSummary(
         [matchId, cycle, innings],
       );
 
-      const totals = totalsRes.rows[0];
-      const topBatter = topBatterRes.rows[0];
-      const topBowler = topBowlerRes.rows[0];
-
-      const highlights: string[] = [
-        `${battingTeam} finished Innings ${innings} on ${totals.runs}/${totals.wickets} in ${formatOvers(totals.legal_balls)} overs (${totals.extras} extras).`,
-      ];
-
-      if (topBatter) {
-        highlights.push(
-          `Top batter: ${topBatter.batter} with ${topBatter.runs} runs off ${topBatter.balls} balls.`,
-        );
-      }
-      if (topBowler) {
-        highlights.push(
-          `Top bowler: ${topBowler.bowler} with ${topBowler.wickets}/${topBowler.runs_conceded}.`,
-        );
-      }
+      const highlights = await buildInningsHighlights({
+        innings,
+        battingTeam,
+        totals: totalsRes.rows[0],
+        topBatter: topBatterRes.rows[0],
+        topBowler: topBowlerRes.rows[0],
+      });
 
       await pool.query(
         `INSERT INTO innings_summaries (match_id, cycle, innings, highlights)
