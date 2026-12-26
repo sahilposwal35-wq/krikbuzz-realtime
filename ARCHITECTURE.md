@@ -4,11 +4,19 @@
 
 ```mermaid
 flowchart LR
-  C["Mobile-First React PWA (/client)"] -->|REST /api/* & WS /ws?matchId&since| S["Single-Origin Node + Express 4 + ws (/server)"]
-  S -->|Advisory Lock 3s Simulator + ACID Tx| DB[("PostgreSQL (pg)")]
-  S -.->|Optional REDIS_URL| R[("Redis Pub/Sub")]
-  S -->|Async Fire-and-Forget| AI["Gemini 3.5 Flash-Lite -> Groq -> Template"]
-  S -->|SQL Stats + Intent Guardrails| DB
+  C["React PWA (/client)"] -->|"REST /api and WS /ws"| S["Express 4 + ws (/server)"]
+  S -->|"3s Simulator + ACID Tx"| DB[("PostgreSQL")]
+  S -.->|"Optional REDIS_URL"| R[("Redis Pub/Sub")]
+  S -->|"Async Commentary"| AI["Gemini / Groq / Template"]
+  S -->|"SQL Factsheet + Intent"| DB
+```
+
+```text
+React PWA (/client)
+   |-- REST /api/* & WS /ws?matchId&since --> Express 4 + ws (/server)
+                                                |-- 3s Simulator + ACID Tx --> PostgreSQL (pg)
+                                                |-- Optional REDIS_URL ------> Redis Pub/Sub
+                                                |-- Async Fire-and-Forget ---> Gemini -> Groq -> Template
 ```
 
 ## Core Data Flow
