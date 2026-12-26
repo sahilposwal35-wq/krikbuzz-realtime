@@ -8,10 +8,13 @@ import {
   type AuthenticatedRequest,
   type UserRole,
 } from '../middleware/auth.js';
+import { rateLimitByIp } from '../middleware/rateLimit.js';
 
 const BCRYPT_COST = 10;
 
 export const authRouter = Router();
+const signupLimiter = rateLimitByIp(20, 60_000, 'signup');
+const loginLimiter = rateLimitByIp(30, 60_000, 'login');
 
 interface UserRow {
   id: string;
@@ -21,7 +24,7 @@ interface UserRow {
   password_hash?: string;
 }
 
-authRouter.post('/signup', async (req, res) => {
+authRouter.post('/signup', signupLimiter, async (req, res) => {
   const rawEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
@@ -62,7 +65,7 @@ authRouter.post('/signup', async (req, res) => {
   }
 });
 
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', loginLimiter, async (req, res) => {
   const rawEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
 

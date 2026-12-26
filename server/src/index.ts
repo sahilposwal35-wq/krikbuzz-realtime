@@ -17,6 +17,8 @@ import { attachWebSocketHub } from './ws/hub.js';
 
 export const app = express();
 
+// Respect X-Forwarded-For behind Render's reverse proxy for per-IP rate limiting
+app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json());
 

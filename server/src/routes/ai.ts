@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
+import { rateLimitByIp } from '../middleware/rateLimit.js';
 import { answerMatchQuestion } from '../services/ask.js';
 
 export const aiRouter = Router();
+const askLimiter = rateLimitByIp(30, 60_000, 'ask');
 
-aiRouter.post('/:id/ask', async (req, res) => {
+aiRouter.post('/:id/ask', askLimiter, async (req, res) => {
   const matchId = String(req.params.id);
   const question =
     typeof req.body?.question === 'string' ? req.body.question.trim() : '';

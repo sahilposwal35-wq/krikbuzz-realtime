@@ -1,5 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import type { Request, Response } from 'express';
+import { rateLimitByIp } from '../middleware/rateLimit.js';
 import {
   containsAbusiveLanguage,
   SlidingWindowRateLimiter,
@@ -27,5 +29,28 @@ describe('chat rate limiter and moderation filter', () => {
     assert.equal(containsAbusiveLanguage('kya chutiya bowling hai'), true);
     assert.equal(containsAbusiveLanguage('f*ck this umpire'), false); // Wait: f*ck -> 'f ck'
     assert.equal(containsAbusiveLanguage('sh1t call'), true);
+  });
+
+  it('rateLimitByIp returns 429 once limit is exceeded', () => {
+    const mw = rateLimitByIp(2, 60_000, 'ask');
+    let nextCount = 0;
+    let statusCode = 0;
+    const req = { ip: '1.2.3.4', socket: {} } as unknown as Request;
+    const res = {
+      status(code: number) {
+        statusCode = code;
+        return this;
+      },
+      json() {
+        return this;
+      },
+    } as unknown as Response;
+
+    mw(req, res, () => { nextCount += 1; });
+    mw(req, res, () => { nextCount += 1; });
+    mw(req, res, () => { nextCount += 1; });
+
+    assert.equal(nextCount, 2);
+    assert.equal(statusCode, 429);
   });
 });
