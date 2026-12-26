@@ -82,7 +82,10 @@ matchesRouter.get('/:id/balls', async (req, res) => {
       return;
     }
 
-    const balls: BallRecord[] = [];
+    res.status(200).setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.write('{"balls":[');
+
+    let first = true;
     let cursor = since;
     const pageSize = 500;
 
@@ -94,20 +97,24 @@ matchesRouter.get('/:id/balls', async (req, res) => {
          LIMIT $3`,
         [matchId, cursor, pageSize],
       );
-      if (page.rows.length === 0) {
-        break;
+      if (page.rows.length === 0) break;
+
+      for (const row of page.rows) {
+        res.write((first ? '' : ',') + JSON.stringify(row));
+        first = false;
+        cursor = row.seq;
       }
-      balls.push(...page.rows);
-      cursor = page.rows[page.rows.length - 1].seq;
-      if (page.rows.length < pageSize) {
-        break;
-      }
+      if (page.rows.length < pageSize) break;
     }
 
-    res.status(200).json({ balls });
+    res.end(']}');
   } catch (err) {
     console.error('Error fetching balls:', err);
-    res.status(500).json({ error: 'Internal server error' });
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Internal server error' });
+    } else {
+      res.end();
+    }
   }
 });
 
