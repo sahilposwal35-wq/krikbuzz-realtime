@@ -17,8 +17,15 @@ interface JwtPayload {
   role: UserRole;
 }
 
-function getJwtSecret(): string {
-  return process.env.JWT_SECRET || 'dev-jwt-secret-krikbuzz-local';
+export function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('JWT_SECRET must be set in production');
+    }
+    return 'dev-jwt-secret-krikbuzz-local';
+  }
+  return secret;
 }
 
 export function signToken(user: AuthUser): string {
