@@ -1,5 +1,5 @@
 import { pool } from '../db.js';
-import { computeMatchState, type BallRecord } from '../engine/cricket.js';
+import { computeMatchState, type BallRecord, TEAM_A_BATTERS, TEAM_B_BATTERS } from '../engine/cricket.js';
 import { generateText } from './llm.js';
 
 export type AskIntent =
@@ -90,6 +90,47 @@ async function classifyIntent(question: string): Promise<AskIntent> {
   return 'UNSUPPORTED';
 }
 
+const PLAYERS = [...new Set([...TEAM_A_BATTERS, ...TEAM_B_BATTERS])];
+
+export function findPlayers(question: string): string[] {
+  const q = question.toLowerCase();
+  const full = PLAYERS.filter((p) => q.includes(p.toLowerCase()));
+  if (full.length > 0) return full;
+  return PLAYERS.filter((p) => new RegExp(`\\b${p.split(' ').pop()}\\b`, 'i').test(question));
+}
+
+async function answerPlayerQuestion(
+  matchId: string,
+  cycle: number,
+  player: string,
+  question: string,
+): Promise<string> {
+  const bowling = /\b(wickets?|bowl\w*|conceded|economy)\b/i.test(question);
+  if (!bowling && !/\b(runs?|score[ds]?|balls?|batting)\b/i.test(question)) return REFUSAL_MESSAGE;
+
+  if (bowling) {
+    const { rows } = await pool.query(
+      `SELECT COUNT(*)::int AS balls,
+         COUNT(*) FILTER (WHERE is_wicket AND wicket_type IS DISTINCT FROM 'run_out')::int AS wickets,
+         COALESCE(SUM(runs_batter + CASE WHEN extra_type IN ('WD','NB') THEN runs_extras ELSE 0 END), 0)::int AS runs
+       FROM balls WHERE match_id = $1 AND cycle = $2 AND bowler = $3`,
+      [matchId, cycle, player],
+    );
+    const r = rows[0];
+    return r.balls ? `${player} has ${r.wickets} wickets for ${r.runs} runs.` : `${player} has not bowled yet.`;
+  }
+
+  const { rows } = await pool.query(
+    `SELECT COUNT(*)::int AS deliveries,
+       COUNT(*) FILTER (WHERE extra_type IS DISTINCT FROM 'WD')::int AS balls,
+       COALESCE(SUM(runs_batter), 0)::int AS runs
+     FROM balls WHERE match_id = $1 AND cycle = $2 AND batter = $3`,
+    [matchId, cycle, player],
+  );
+  const r = rows[0];
+  return r.deliveries ? `${player} has ${r.runs} runs off ${r.balls} balls.` : `${player} has not faced a ball yet.`;
+}
+
 export async function answerMatchQuestion(
   matchId: string,
   question: string,
@@ -111,6 +152,14 @@ export async function answerMatchQuestion(
   }
 
   const match = matchRes.rows[0];
+  if (/\b(required (run )?rate|first innings|second innings|last (match|over|ball))\b/i.test(question)) {
+    return REFUSAL_MESSAGE;
+  }
+  const players = findPlayers(question);
+  if (players.length > 0 && classifyIntentByRules(question) !== 'UNSUPPORTED') {
+    if (players.length > 1) return `Which player do you mean: ${players.join(' or ')}?`;
+    return answerPlayerQuestion(match.id, match.cycle, players[0], question);
+  }
   const intent = await classifyIntent(question);
 
   if (intent === 'UNSUPPORTED') {

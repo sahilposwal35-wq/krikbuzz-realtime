@@ -71,7 +71,8 @@ function deliverToLocalRoom(matchId: string, event: BroadcastEvent): void {
   if (!room || room.size === 0) return;
 
   const payload = JSON.stringify(event);
-  const seq = typeof event.seq === 'number' ? event.seq : undefined;
+  // Only balls are deduped by seq; commentary reuses the ball's seq
+  const seq = event.type === 'ball' && typeof event.seq === 'number' ? event.seq : undefined;
 
   for (const client of room) {
     if (client.ws.readyState !== WebSocket.OPEN) {

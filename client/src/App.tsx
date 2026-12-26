@@ -87,19 +87,23 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
-      const [matchRes, ballsRes, lbRes, chatRes, sumRes] = await Promise.all([
-        fetch('/api/matches'),
-        fetch(`/api/matches/${MATCH_ID}/balls?since=0`),
+      const matchRes = await fetch('/api/matches');
+      if (!matchRes.ok) throw new Error('Failed to load match data');
+      const matchJson = (await matchRes.json()) as { matches: MatchApiItem[] };
+      const demoMatch = matchJson.matches.find((m) => m.id === MATCH_ID);
+      // One cycle is far shorter than 200 balls
+      const since = Math.max(0, (demoMatch?.scoreboard?.lastSeq ?? 0) - 200);
+
+      const [ballsRes, lbRes, chatRes, sumRes] = await Promise.all([
+        fetch(`/api/matches/${MATCH_ID}/balls?since=${since}`),
         fetch(`/api/matches/${MATCH_ID}/leaderboard`),
         fetch(`/api/matches/${MATCH_ID}/chat`),
         fetch(`/api/matches/${MATCH_ID}/summary`),
       ]);
-      if (!matchRes.ok || !ballsRes.ok) {
+      if (!ballsRes.ok) {
         throw new Error('Failed to load match data');
       }
 
-      const matchJson = (await matchRes.json()) as { matches: MatchApiItem[] };
-      const demoMatch = matchJson.matches.find((m) => m.id === MATCH_ID);
       if (demoMatch?.scoreboard) setBaseScoreboard(demoMatch.scoreboard);
 
       const ballsJson = (await ballsRes.json()) as { balls: BallRecord[] };
@@ -168,7 +172,7 @@ export default function App() {
             body: `${incoming.batter} is ${incoming.wicket_type || 'out'} off ${incoming.bowler}!`,
           });
         }
-        return [...prev, incoming];
+        return [...prev.slice(-199), incoming];
       });
     },
     [alertsEnabled],
