@@ -42,9 +42,9 @@ npm test
 ```
 
 Verified locally:
-- `npm run test:unit` — 16 unit tests (cricket math, prediction scoring, chat moderation/rate-limit, AI guardrails & cooldown).
-- `npm run test:contract` — 7 REST API contract tests (auth/RBAC, matches/balls, predictions, chat 429/422, Ask player/refusal cases, malformed JSON 400).
-- `npm run test:ws` — 50-client concurrent WebSocket fan-out (< 1s) and zero-gap reconnect replay test.
+- `npm run test:unit`: 16 unit tests (cricket math, prediction scoring, chat moderation/rate-limit, AI guardrails & cooldown).
+- `npm run test:contract`: 7 REST API contract tests (auth/RBAC, matches/balls, predictions, chat 429/422, Ask player/refusal cases, malformed JSON 400).
+- `npm run test:ws`: 50-client concurrent WebSocket fan-out (< 1s) and zero-gap reconnect replay test.
 
 ## Known Limits
 

@@ -30,6 +30,14 @@ export function hasOnlyAllowedNumbers(
   return matches.every((token) => allowedNumbers.has(Number(token)));
 }
 
+function cleanPlainText(text: string): string {
+  return text
+    .replace(/[*_`#]/g, '')
+    .replace(/[—–]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function buildTemplateCommentary(ball: BallRecord): string {
   if (ball.is_wicket) {
     const dismissal = ball.wicket_type ? ball.wicket_type.replace('_', ' ') : 'out';
@@ -53,7 +61,7 @@ export function buildTemplateCommentary(ball: BallRecord): string {
     return `FOUR! ${ball.batter} threads the gap off ${ball.bowler}.`;
   }
   if (ball.runs_batter === 0) {
-    return `Dot ball — tight line from ${ball.bowler} to ${ball.batter}.`;
+    return `Dot ball. Tight line from ${ball.bowler} to ${ball.batter}.`;
   }
   return `${ball.batter} works ${ball.bowler} for ${ball.runs_batter} run${ball.runs_batter === 1 ? '' : 's'}.`;
 }
@@ -108,7 +116,7 @@ export async function generateBallCommentaryText(
       llmLine.length <= 220 &&
       hasOnlyAllowedNumbers(llmLine, allowedNumbers)
     ) {
-      commentary = llmLine.replace(/\s+/g, ' ').trim();
+      commentary = cleanPlainText(llmLine);
     }
   }
 
@@ -221,7 +229,7 @@ export async function buildInningsHighlights(
           hasOnlyAllowedNumbers(line, allowed),
       )
     ) {
-      return parsed.map((line: string) => line.trim());
+      return parsed.map((line: string) => cleanPlainText(line));
     }
   } catch {
     // Fall back to deterministic template if LLM output is not valid JSON
