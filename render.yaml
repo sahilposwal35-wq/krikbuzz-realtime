@@ -3,7 +3,7 @@ services:
     name: krikbuzz-live
     runtime: node
     region: singapore
-    plan: starter
+    plan: free
     buildCommand: npm install --include=dev --prefix server && npm install --include=dev --prefix client && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
@@ -32,4 +32,4 @@ services:
 databases:
   - name: krikbuzz-db
     region: singapore
-    plan: basic-256mb
+    plan: free
