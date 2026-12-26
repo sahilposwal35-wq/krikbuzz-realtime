@@ -112,18 +112,17 @@ export async function generateBallCommentaryText(
     }
   }
 
-  if (!commentary) {
-    commentary = buildTemplateCommentary(ball);
+  if (commentary !== null) {
+    await pool.query(
+      `INSERT INTO commentary_cache (ball_hash, text)
+       VALUES ($1, $2)
+       ON CONFLICT (ball_hash) DO NOTHING`,
+      [ballHash, commentary],
+    );
+    return commentary;
   }
 
-  await pool.query(
-    `INSERT INTO commentary_cache (ball_hash, text)
-     VALUES ($1, $2)
-     ON CONFLICT (ball_hash) DO NOTHING`,
-    [ballHash, commentary],
-  );
-
-  return commentary;
+  return buildTemplateCommentary(ball);
 }
 
 export function scheduleBallCommentary(matchId: string, ball: BallRecord): void {

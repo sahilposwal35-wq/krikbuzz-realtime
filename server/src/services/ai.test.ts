@@ -5,6 +5,7 @@ import {
   hasOnlyAllowedNumbers,
 } from './commentary.js';
 import { classifyIntentByRules } from './ask.js';
+import { generateText, resetLlmCooldowns } from './llm.js';
 import type { BallRecord } from '../engine/cricket.js';
 
 const sampleBall: BallRecord = {
@@ -57,5 +58,34 @@ describe('AI commentary guardrails and Ask intent rules', () => {
     assert.equal(classifyIntentByRules('Who has the best bowling figures?'), 'BEST_BOWLER');
     assert.equal(classifyIntentByRules('What is the weather in Melbourne?'), 'UNSUPPORTED');
     assert.equal(classifyIntentByRules('How old is Virat Kohli?'), 'UNSUPPORTED');
+  });
+
+  it('pauses LLM provider for 10m after a 429 quota error without leaking keys', async () => {
+    const origFetch = globalThis.fetch;
+    const origKey = process.env.GEMINI_API_KEY;
+    const origGroq = process.env.GROQ_API_KEY;
+    let calls = 0;
+
+    resetLlmCooldowns();
+    process.env.GEMINI_API_KEY = 'secret-test-key';
+    delete process.env.GROQ_API_KEY;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      return new Response('quota exceeded', { status: 429 });
+    }) as typeof fetch;
+
+    try {
+      const first = await generateText({ systemPrompt: 's', userPrompt: 'u' });
+      const second = await generateText({ systemPrompt: 's', userPrompt: 'u' });
+      assert.equal(first, null);
+      assert.equal(second, null);
+      assert.equal(calls, 1);
+    } finally {
+      globalThis.fetch = origFetch;
+      if (origKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = origKey;
+      if (origGroq !== undefined) process.env.GROQ_API_KEY = origGroq;
+      resetLlmCooldowns();
+    }
   });
 });

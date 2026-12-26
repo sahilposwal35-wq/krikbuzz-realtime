@@ -5,11 +5,40 @@ export interface LlmRequest {
   temperature?: number;
 }
 
-async function callGemini(req: LlmRequest): Promise<string | null> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
+const QUOTA_PAUSE_MS = 10 * 60 * 1000;
+const pausedUntil: Record<'gemini' | 'groq', number> = {
+  gemini: 0,
+  groq: 0,
+};
 
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash-lite';
+export function resetLlmCooldowns(): void {
+  pausedUntil.gemini = 0;
+  pausedUntil.groq = 0;
+}
+
+function isQuotaStatus(status: number): boolean {
+  return status === 429 || status === 402;
+}
+
+function handleFailure(
+  provider: 'gemini' | 'groq',
+  model: string,
+  status: number | string,
+  now = Date.now(),
+): void {
+  if (typeof status === 'number' && isQuotaStatus(status)) {
+    pausedUntil[provider] = now + QUOTA_PAUSE_MS;
+    console.error(`LLM ${provider} (${model}) quota hit (status ${status}); pausing for 10m.`);
+    return;
+  }
+  console.error(`LLM ${provider} (${model}) failed: ${status}`);
+}
+
+async function callGemini(req: LlmRequest, now = Date.now()): Promise<string | null> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || now < pausedUntil.gemini) return null;
+
+  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   try {
@@ -20,29 +49,28 @@ async function callGemini(req: LlmRequest): Promise<string | null> {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: req.systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: req.userPrompt }] }],
-        generationConfig: {
-          temperature: req.temperature ?? 0,
-        },
+        generationConfig: { temperature: req.temperature ?? 0 },
       }),
     });
 
-    if (!res.ok) return null;
+    if (!res.ok) {
+      handleFailure('gemini', model, res.status, now);
+      return null;
+    }
 
     const data = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     };
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-    return text || null;
-  } catch {
+    return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+  } catch (err) {
+    handleFailure('gemini', model, err instanceof Error ? err.message : 'network error', now);
     return null;
   }
 }
 
-async function callGroq(req: LlmRequest): Promise<string | null> {
+async function callGroq(req: LlmRequest, now = Date.now()): Promise<string | null> {
   const apiKey = process.env.GROQ_API_KEY?.trim();
-  if (!apiKey) return null;
+  if (!apiKey || now < pausedUntil.groq) return null;
 
   const model = process.env.GROQ_MODEL?.trim() || 'openai/gpt-oss-20b';
 
@@ -64,22 +92,24 @@ async function callGroq(req: LlmRequest): Promise<string | null> {
       }),
     });
 
-    if (!res.ok) return null;
+    if (!res.ok) {
+      handleFailure('groq', model, res.status, now);
+      return null;
+    }
 
     const data = (await res.json()) as {
       choices?: Array<{ message?: { content?: string } }>;
     };
-    const text = data.choices?.[0]?.message?.content?.trim();
-    return text || null;
-  } catch {
+    return data.choices?.[0]?.message?.content?.trim() || null;
+  } catch (err) {
+    handleFailure('groq', model, err instanceof Error ? err.message : 'network error', now);
     return null;
   }
 }
 
 export async function generateText(req: LlmRequest): Promise<string | null> {
-  const geminiResult = await callGemini(req);
-  if (geminiResult !== null) {
-    return geminiResult;
-  }
-  return callGroq(req);
+  const now = Date.now();
+  const geminiResult = await callGemini(req, now);
+  if (geminiResult !== null) return geminiResult;
+  return callGroq(req, now);
 }
